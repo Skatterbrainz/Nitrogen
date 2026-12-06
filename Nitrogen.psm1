@@ -14,15 +14,15 @@ Analyze the following Windows diagnostic data and provide a summary of the findi
 "@
 
 if ($IsLinux) {
-	Write-Host "Running on a Linux system."
+	Write-Information "Running on a Linux system." -InformationAction Continue
 	if (!(Get-Module -Name linuxtools -ListAvailable)) {
 		Write-Warning "The 'linuxtools' module is not installed. Some Linux-specific diagnostics may not be available."
 	}
 } elseif ($IsMacOS) {
-	Write-Host "Running on a macOS system."
+	Write-Information "Running on a macOS system." -InformationAction Continue
 	if (!(Get-Module -Name linuxtools -ListAvailable)) {
 		Write-Warning "The 'linuxtools' module is not installed. Some macOS-specific diagnostics may not be available."
 	}
 } else {
-	Write-Host "Running on a Windows system."
+	Write-Information "Running on a Windows system." -InformationAction Continue
 }

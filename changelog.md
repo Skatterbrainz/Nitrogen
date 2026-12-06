@@ -1,5 +1,8 @@
 # Revision History
 
+## 1.5.0 - 2026-12-06
+- Added `-SaveResponseData` to `Invoke-AIDiagnostics` to write provider response output to `Diagnosis.json` in the same folder as `Diagnostics.json`.
+
 ## 1.4.0 - 2026-11-09
 - Improved `Invoke-AIDiagnostics -PassThru -JSonOutput` so `Diagnosis.Collection` is normalized to JSON objects when provider output is valid JSON.
 - Added `ConvertTo-NitrogenDiagnosisJson` to parse provider responses and preserve non-JSON responses as `{ "rawText": "..." }`.

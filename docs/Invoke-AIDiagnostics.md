@@ -15,7 +15,7 @@ Collects local system diagnostics and optionally submits them to an AI provider 
 ```powershell
 Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-Provider <String>]
  [-Profile <String>] [-ConfigPath <String>] [-ApiKey <String>] [-MaxItems <Int32>] [-PassThru]
- [-JSonOutput] [<CommonParameters>]
+ [-SaveResponseData] [-JSonOutput] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -99,6 +99,15 @@ Invoke-AIDiagnostics -Scope EventLog, Services -SubmitPrompt -Provider OpenAI -P
 ```
 
 Returns diagnostics plus a `Diagnosis` collection containing the AI response metadata and output.
+
+### Example 8
+
+```powershell
+Invoke-AIDiagnostics -Scope EventLog, Services -SubmitPrompt -Provider OpenAI -SaveResponseData
+```
+
+Saves diagnostics to `Diagnostics.json` and provider response data to `Diagnosis.json` in the same
+output path.
 
 ## PARAMETERS
 
@@ -266,6 +275,23 @@ Returns collected diagnostics to the pipeline.
 Use with `-JSonOutput` to return JSON instead of objects. When `-SubmitPrompt` is also used, the
 returned payload includes a `Diagnosis` collection with provider response data normalized to JSON.
 If a provider returns non-JSON text, the entry is preserved as `{ "rawText": "<original>" }`.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveResponseData
+
+Saves provider response data to `Diagnosis.json` in the same output path as `Diagnostics.json`.
+Requires `-SubmitPrompt`.
 
 ```yaml
 Type: SwitchParameter

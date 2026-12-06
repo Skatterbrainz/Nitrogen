@@ -46,6 +46,9 @@ function Invoke-AIDiagnostics {
 	.PARAMETER PassThru
 		Switch to return the collected diagnostics as output.
 
+	.PARAMETER SaveResponseData
+		Switch to save provider response data to "Diagnosis.json" in the output path.
+
 	.PARAMETER JSonOutput
 		Switch to return the output in JSON format.
 	.EXAMPLE
@@ -68,6 +71,10 @@ function Invoke-AIDiagnostics {
 		Invoke-AIDiagnostics -Scope EventLog, Services -OutputPath "C:\Diagnostics" -MaxItems 50
 
 		Exports Eventlog and Services diagnostics to the specified output path, limiting the number of items collected to 50.
+	.EXAMPLE
+		Invoke-AIDiagnostics -Scope EventLog, Services -OutputPath "C:\Diagnostics" -SubmitPrompt -Provider OpenAI -SaveResponseData
+
+		Exports diagnostics and saves provider response data to "Diagnosis.json" in the same output path.
 	.NOTES
 		Some options only work on Windows, such as collecting Registry information.
 	.LINK
@@ -86,6 +93,7 @@ function Invoke-AIDiagnostics {
 		[parameter(Mandatory=$false)][string]$ApiKey,
 		[parameter(Mandatory=$false)][int]$MaxItems = 100,
 		[parameter(Mandatory=$false)][switch]$PassThru,
+		[parameter(Mandatory=$false)][switch]$SaveResponseData,
 		[parameter(Mandatory=$false)][switch]$JSonOutput
 	)
 
@@ -153,6 +161,10 @@ function Invoke-AIDiagnostics {
 
 	Write-Verbose "Saving diagnostics to $JsonFile"
 	$Results | ConvertTo-Json -Depth 5 | Set-Content -Path $JsonFile
+
+	if ($SaveResponseData.IsPresent -and -not $SubmitPrompt.IsPresent) {
+		Write-Warning "-SaveResponseData requires -SubmitPrompt. No provider response was collected."
+	}
 
 	if ($SubmitPrompt.IsPresent) {
 		$ProviderFromProfile = Get-NitrogenMemberValue -InputObject $ResolvedProfile.Config -Name 'provider'
@@ -293,6 +305,12 @@ function Invoke-AIDiagnostics {
 			Provider   = $ResolvedProvider
 			Generated  = (Get-Date).ToString('o')
 			Collection = $diagnosisCollection
+		}
+
+		if ($SaveResponseData.IsPresent) {
+			$diagnosisFile = Join-Path $OutputPath "Diagnosis.json"
+			Write-Verbose "Saving provider response to $diagnosisFile"
+			$Results.Diagnosis | ConvertTo-Json -Depth 10 | Set-Content -Path $diagnosisFile
 		}
 	}
 	if ($PassThru) {

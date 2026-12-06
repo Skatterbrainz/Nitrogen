@@ -24,6 +24,7 @@ This module is designed for quick, repeatable diagnostics on local machines with
 - 🧠 **AI-assisted analysis** - Submit collected data to supported AI providers
 - 🧰 **Cross-platform defaults** - Sensible output path defaults on Windows and Linux
 - ⚠️ **Problem-focused mode** - Use `-ProblemsOnly` to target likely issues where applicable
+- 📁 **Optional response export** - Save provider response data to `Diagnosis.json` with `-SaveResponseData`
 - 📤 **Flexible output modes** - Return object output (`-PassThru`) or JSON (`-JSonOutput`)
 
 ## Requirements
@@ -95,6 +96,9 @@ Invoke-AIDiagnostics -Scope EventLog,Services -PassThru -JSonOutput
 
 # Submit diagnostics to OpenAI
 Invoke-AIDiagnostics -Scope EventLog,Services,System -SubmitPrompt -Provider OpenAI
+
+# Save provider response to Diagnosis.json in the same output path as Diagnostics.json
+Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Provider OpenAI -SaveResponseData
 
 # Use profile and config file
 Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Profile default
