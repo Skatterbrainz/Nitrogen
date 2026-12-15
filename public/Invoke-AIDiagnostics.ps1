@@ -1,16 +1,16 @@
 function Invoke-AIDiagnostics {
 	<#
 	.SYNOPSIS
-		Invokes AI diagnostics on the local Windows or Linux system.
+		Invokes AI diagnostics on the local Windows, Linux, or macOS system.
 
 	.DESCRIPTION
 		This function collects various system diagnostics based on the specified scope and optionally submits the data to an AI provider for analysis.
 
 	.PARAMETER Scope
-		Specifies the diagnostic areas to collect. Valid values are 'EventLog', 'Services', 'Processes', 'Registry', 'Disk', 'System'.
+		Specifies the diagnostic areas to collect. Valid values are EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers and All.
 
 	.PARAMETER OutputPath
-		Specifies the path to save the diagnostic results. Defaults to "$env:USERPROFILE\Documents\AIDiagnostics" on Windows and "$env:HOME/Documents/AIDiagnostics" on Linux.
+		Specifies the path to save the diagnostic results. Defaults to $HOME/Documents/Nitrogen.
 
 	.PARAMETER ApiKey
 		Specifies the API key for the AI provider.
@@ -31,7 +31,7 @@ function Invoke-AIDiagnostics {
 		Specifies a custom prompt to submit to the AI provider.
 
 	.PARAMETER Provider
-		Specifies the AI provider to use. Valid values are 'OpenAI', 'Anthropic', 'AzureOpenAI', 'Google', 'Perplexity', 'Ollama'.
+		Specifies the AI provider to use. Valid values are EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers and All.
 
 		'Ollama' submits to an on-premises Ollama server. Set the server address and model under
 		providers.Ollama (endpoint, model, numCtx, maxTokens, timeoutSec, keepAlive, format) in config.json.
@@ -84,14 +84,14 @@ function Invoke-AIDiagnostics {
     [Alias('Invoke-AIDeviceDiagnostics')]
 	param (
 		[parameter(Mandatory=$true)][ValidateSet('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers','All')][string[]]$Scope,
-		[parameter(Mandatory=$false)][string]$OutputPath = $(if ($IsLinux) { Join-Path $env:HOME 'Documents/Nitrogen' } else { Join-Path $env:USERPROFILE 'Documents\Nitrogen' }),
+		[parameter(Mandatory=$false)][string]$OutputPath = (Join-Path $HOME 'Documents/Nitrogen'),
 		[parameter(Mandatory=$false)][switch]$SubmitPrompt,
 		[parameter(Mandatory=$false)][string]$CustomPrompt,
 		[parameter(Mandatory=$false)][ValidateSet('OpenAI','Anthropic','AzureOpenAI','Google','Perplexity','Ollama')][string]$Provider,
 		[parameter(Mandatory=$false)][string]$Profile,
 		[parameter(Mandatory=$false)][string]$ConfigPath,
 		[parameter(Mandatory=$false)][string]$ApiKey,
-		[parameter(Mandatory=$false)][int]$MaxItems = 100,
+		[parameter(Mandatory=$false)][ValidateRange(1, 2147483647)][int]$MaxItems = 100,
 		[parameter(Mandatory=$false)][switch]$PassThru,
 		[parameter(Mandatory=$false)][switch]$SaveResponseData,
 		[parameter(Mandatory=$false)][switch]$JSonOutput
@@ -123,27 +123,31 @@ function Invoke-AIDiagnostics {
 
 	foreach ($Item in $Scope) {
 		Write-Verbose "Processing diagnostic scope: $Item"
+		if ($IsMacOS -and $Item -in 'EventLog','Services','Drivers') {
+			Write-Warning "$Item diagnostics are unavailable on macOS."
+			continue
+		}
 		switch ($Item) {
 			'EventLog' {
                 Write-Verbose "Collecting EventLog diagnostics for $Item"
-                $Results.EventLog = get-SystemEvents -MaxItems $MaxItems
+                $Results.EventLog = @(get-SystemEvents -MaxItems $MaxItems)
 			}
 			'Services' {
-				$Results.Services = get-SystemServices -MaxItems $MaxItems
+				$Results.Services = @(get-SystemServices -MaxItems $MaxItems)
 			}
 			'Processes' {
-				$Results.Processes = get-SystemProcesses -MaxItems $MaxItems
+				$Results.Processes = @(get-SystemProcesses -MaxItems $MaxItems)
 			}
 			'Registry' {
-				if ($IsLinux) {
-					Write-Warning "Registry information is not available on Linux."
+				if (-not $IsWindows) {
+					Write-Warning "Registry information is only available on Windows."
 					continue
 				} else {
 					$Results.Registry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
 				}
 			}
 			'Disk' {
-				$Results.Disk = Get-SystemDisks -MaxItems $MaxItems
+				$Results.Disk = @(Get-SystemDisks -MaxItems $MaxItems)
 			}
 			'Memory' {
 				$Results.Memory = get-SystemMemory -MaxItems $MaxItems
@@ -152,7 +156,7 @@ function Invoke-AIDiagnostics {
                 $Results.System = get-SystemSummary
 			}
 			'Drivers' {
-				$Results.Drivers = Get-SystemDrivers -MaxItems $MaxItems
+				$Results.Drivers = @(Get-SystemDrivers -MaxItems $MaxItems)
 			}
 		}
 	}
@@ -313,7 +317,7 @@ function Invoke-AIDiagnostics {
 			$Results.Diagnosis | ConvertTo-Json -Depth 10 | Set-Content -Path $diagnosisFile
 		}
 	}
-	if ($PassThru) {
+	if ($JSonOutput -or $PassThru) {
 		if ($JSonOutput) {
 			$Results | ConvertTo-Json -Depth 10
 		} else {

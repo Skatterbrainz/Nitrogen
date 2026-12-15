@@ -1,6 +1,16 @@
 function get-SystemSummary {
 	param()
-	if ($IsLinux) {
+	if ($IsMacOS) {
+		$result = @{
+			ComputerName = [Environment]::MachineName
+			User = [Environment]::UserName
+			Uptime = Get-Uptime
+			OSVersion = sw_vers -productVersion
+			Manufacturer = 'Apple'
+			Model = sysctl -n hw.model
+			KernelVersion = uname -r
+		}
+	} elseif ($IsLinux) {
 		$result = @{
 			ComputerName  = $(hostname)
 			User          = $env:USER

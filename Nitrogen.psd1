@@ -12,10 +12,10 @@
 RootModule = '.\Nitrogen.psm1'
 
 # Version number of this module.
-ModuleVersion = '1.5.0'
+ModuleVersion = '1.6.0'
 
 # Supported PSEditions (Core, Desktop)
-CompatiblePSEditions = @('Core', 'Desktop')
+CompatiblePSEditions = @('Core')
 
 # ID used to uniquely identify this module
 GUID = '49f4147e-7b12-4e94-9db7-1c0c2a3fd09e'
@@ -33,13 +33,13 @@ Copyright = '(c) 2026 David Stein. All rights reserved.'
 Description = 'Stuff a little AI into diagnosing your local machine with AI assistance'
 
 # Minimum version of the PowerShell engine required by this module
-PowerShellVersion = '5.1'
+PowerShellVersion = '7.0'
 
 # Name of the PowerShell host required by this module
 # PowerShellHostName = ''
 
 # Minimum version of the PowerShell host required by this module
-PowerShellHostVersion = '5.1'
+# PowerShellHostVersion = ''
 
 # Minimum version of Microsoft .NET Framework required by this module. This prerequisite is valid for the PowerShell Desktop edition only.
 # DotNetFrameworkVersion = ''

@@ -36,7 +36,7 @@ Precedence (highest to lowest): command parameters, local config, global config,
 
 `-Profile` selects which profile under `profiles` to use.
 
-On Linux, registry collection is skipped with a warning.
+On Linux and macOS, registry collection is skipped with a warning.
 
 ## EXAMPLES
 
@@ -70,7 +70,7 @@ data as PowerShell objects.
 ### Example 4
 
 ```powershell
-Invoke-AIDiagnostics -Scope EventLog, Services -OutputPath "C:\Diagnostics" -PassThru -JSonOutput
+Invoke-AIDiagnostics -Scope EventLog, Services -OutputPath "C:\Diagnostics" -JSonOutput
 ```
 
 Exports EventLog and Services diagnostics to the specified output path and returns the collected
@@ -123,12 +123,14 @@ Accepted values:
 - `Disk`
 - `Memory`
 - `System`
+- `Drivers`
+- `All`
 
 ```yaml
 Type: String[]
 Parameter Sets: (All)
 Aliases:
-Accepted values: EventLog, Services, Processes, Registry, Disk, Memory, System
+Accepted values: EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers, All
 
 Required: True
 Position: Named
@@ -141,9 +143,7 @@ Accept wildcard characters: False
 
 Specifies the path where diagnostic output files are written.
 
-Defaults:
-- Windows: `$env:USERPROFILE\Documents\AIDiagnostics`
-- Linux: `$env:HOME/Documents/AIDiagnostics`
+Defaults to `$HOME/Documents/Nitrogen` on all platforms.
 
 ```yaml
 Type: String
@@ -152,7 +152,7 @@ Aliases:
 
 Required: False
 Position: Named
-Default value: Platform dependent
+Default value: $HOME/Documents/Nitrogen
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -254,7 +254,7 @@ Accept wildcard characters: False
 
 ### -MaxItems
 
-Limits the number of records collected per selected scope.
+Limits the number of records collected per selected scope. Must be positive.
 
 ```yaml
 Type: Int32
@@ -307,7 +307,7 @@ Accept wildcard characters: False
 
 ### -JSonOutput
 
-When used with `-PassThru`, returns diagnostics as JSON. AI diagnosis responses are parsed as JSON
+Returns diagnostics as JSON. AI diagnosis responses are parsed as JSON
 when possible.
 
 ```yaml
@@ -337,18 +337,18 @@ Returned when `-PassThru` is specified and `-JSonOutput` is not used. Includes `
 
 ### System.String
 
-Returned when `-PassThru -JSonOutput` is specified. Includes `Diagnosis` when `-SubmitPrompt` is
+Returned when `-JSonOutput` is specified. Includes `Diagnosis` when `-SubmitPrompt` is
 used.
 
 ### None
 
-No output is written unless `-PassThru` is specified.
+No output is written unless `-PassThru` or `-JSonOutput` is specified.
 
 ## NOTES
 
 Alias: `Invoke-AIDeviceDiagnostics`
 
-Some options are platform-specific. Registry diagnostics are only available on Windows.
+Some options are platform-specific. Registry diagnostics are only available on Windows. macOS skips EventLog, Services, and Drivers with warnings.
 
 For secure cross-device workflows, keep non-secret settings in config files and store API keys in a
 secret vault (for example SecretManagement + SecretStore) referenced by `apiKeyRef`.
