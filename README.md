@@ -14,6 +14,17 @@ This guide covers the tagged release. The `1.7.0` branch is for development.
 
 Run Nitrogen in PowerShell 7.x (`pwsh`). Windows PowerShell 5.1 is no longer supported. The module can load on ARM64, including Apple Silicon.
 
+## Optional osquery inventory in 1.7.0
+
+Install the osquery executable and ensure `osqueryi` is on PATH. The PowerShell module is optional. Nitrogen uses its query command if it supports both `-Limit` and `-TimeoutSec`. Otherwise it calls the executable directly. No daemon or automatic installation is required.
+
+```powershell
+Invoke-AIDiagnostics -Scope System,Memory -UseOsQuery -PassThru
+Invoke-AIDiagnostics -Scope Software,Network,Containers -UseOsQuery -MaxItems 10 -Sanitize -JSonOutput
+```
+
+`-Scope All` does not implicitly collect software, interfaces or containers. Name these scopes explicitly, for example `-Scope All,Software`. Review results before sharing because software, network and container names can identify your environment. See [collector coverage](docs/Invoke-AIDiagnostics.md#-useosquery).
+
 ## Missing dependencies in 1.7.0
 
 Nitrogen checks tools as each requested scope runs. If a required command is missing or a native tool exits unsuccessfully, a warning identifies the affected scope. The report omits that scope and collection continues. A partial report can still be submitted. If all scopes are unavailable, Nitrogen writes an empty JSON object and skips provider submission.

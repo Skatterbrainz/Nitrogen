@@ -15,7 +15,7 @@ Collects local system diagnostics and optionally submits them to an AI provider 
 ```powershell
 Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-NewPrompt <String>] [-AppendPrompt <String>] [-Provider <String>] [-Model <String>]
  [-Profile <String>] [-ConfigPath <String>] [-ApiKey <String>] [-MaxItems <Int32>] [-PassThru]
- [-SaveResponseData] [-JSonOutput] [-Sanitize] [<CommonParameters>]
+ [-SaveResponseData] [-JSonOutput] [-Sanitize] [-UseOsQuery] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -124,13 +124,14 @@ Accepted values:
 - `Memory`
 - `System`
 - `Drivers`
+- `Software`, `Network`, `Containers` (explicit osquery scopes)
 - `All`
 
 ```yaml
 Type: String[]
 Parameter Sets: (All)
 Aliases:
-Accepted values: EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers, All
+Accepted values: EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers, Software, Network, Containers, All
 
 Required: True
 Position: Named
@@ -321,6 +322,30 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -UseOsQuery
+
+Enable local osquery inventory. Set the JSON boolean `useOsQuery` under `defaults` or the selected profile to enable it by configuration. The profile overrides defaults and an explicit switch overrides both, including `-UseOsQuery:$false`.
+
+| Scope | Additional data |
+|---|---|
+| System | CPU brand and core counts, plus missing hardware vendor and model |
+| Memory | Linux available memory and swap totals in bytes |
+| Services | Linux systemd fallback or macOS launchd definitions (configuration only) |
+| Drivers | Linux kernel module fallback or macOS system extensions |
+| Software | Windows programs, macOS applications, or Linux Debian or RPM packages |
+| Network | Local interface addresses and masks |
+| Containers | Docker names, images, states and status when accessible |
+
+The last three scopes require explicit selection even with `All`. Each inventory query uses a 15-second timeout and respects `-MaxItems`. Missing tools and failed queries produce warnings while preserving native results. A successful query with no matches returns an empty collection. Sanitization runs after enrichment and before saving or submitting.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Required: False
+Position: Named
+Default value: False unless configured
+```
+
 ### -Sanitize
 
 Available in 1.7.0. Masks known usernames and computer names, common home paths, email addresses, IP addresses and recognizable credentials. Command-line fields are replaced with `[REDACTED]`. Repeated identifiers use the same alias within a run. The mapping is never written to disk.
@@ -429,7 +454,7 @@ On Linux, missing `modinfo` leaves driver names available without versions. If `
 
 Alias: `Invoke-AIDeviceDiagnostics`
 
-Some options are platform-specific. Registry diagnostics are only available on Windows. macOS skips EventLog, Services, and Drivers with warnings and reports total memory in bytes. Linux uses `/proc/meminfo` when `Get-MemoryInfo` is unavailable.
+Some options are platform-specific. Registry diagnostics are only available on Windows. Without osquery, macOS skips EventLog, Services, and Drivers with warnings and reports total memory in bytes. Linux uses `/proc/meminfo` when `Get-MemoryInfo` is unavailable.
 
 For secure cross-device workflows, keep non-secret settings in config files and store API keys in a
 secret vault (for example SecretManagement + SecretStore) referenced by `apiKeyRef`.

@@ -1,6 +1,6 @@
 # Nitrogen 1.7.0 osquery compatibility audit
 
-December 16, 2026. This is a design recommendation. Nitrogen does not yet expose `-UseOsQuery`.
+December 16, 2026. This audit predates the implementation. See [current osquery coverage](Invoke-AIDiagnostics.md#-useosquery).
 
 ## Decision
 

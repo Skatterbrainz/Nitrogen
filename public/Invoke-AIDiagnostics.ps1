@@ -7,7 +7,7 @@ function Invoke-AIDiagnostics {
 		This function collects various system diagnostics based on the specified scope and optionally submits the data to an AI provider for analysis.
 
 	.PARAMETER Scope
-		Specifies the diagnostic areas to collect. Valid values are EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers and All.
+		Specifies the diagnostic areas to collect. Valid values are EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers, Software, Network, Containers and All.
 
 	.PARAMETER OutputPath
 		Specifies the path to save the diagnostic results. Defaults to $HOME/Documents/Nitrogen.
@@ -48,6 +48,9 @@ function Invoke-AIDiagnostics {
 
 	.PARAMETER ConfigPath
 		Specifies an explicit config.json path to merge on top of global and local configuration.
+
+	.PARAMETER UseOsQuery
+		Enrich native results with local osqueryi. Request Software, Network and Containers explicitly.
 
 	.PARAMETER Sanitize
 		Mask common identifiers and secrets before output and submission. Review results before sharing.
@@ -92,7 +95,7 @@ function Invoke-AIDiagnostics {
 	[CmdletBinding()]
     [Alias('Invoke-AIDeviceDiagnostics')]
 	param (
-		[parameter(Mandatory=$true)][ValidateSet('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers','All')][string[]]$Scope,
+		[parameter(Mandatory=$true)][ValidateSet('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers','Software','Network','Containers','All')][string[]]$Scope,
 		[parameter(Mandatory=$false)][string]$OutputPath = (Join-Path $HOME 'Documents/Nitrogen'),
 		[parameter(Mandatory=$false)][switch]$SubmitPrompt,
 		[parameter(Mandatory=$false)][Alias('CustomPrompt')][string]$NewPrompt,
@@ -106,7 +109,8 @@ function Invoke-AIDiagnostics {
 		[parameter(Mandatory=$false)][switch]$JSonOutput,
 		[switch]$Sanitize,
 		[string]$AppendPrompt,
-		[ValidateNotNullOrEmpty()][string]$Model
+		[ValidateNotNullOrEmpty()][string]$Model,
+		[switch]$UseOsQuery
 	)
 
 	$Config = Get-NitrogenEffectiveConfig -ConfigPath $ConfigPath
@@ -132,11 +136,24 @@ function Invoke-AIDiagnostics {
 		}
 	}
 
+	if (-not $PSBoundParameters.ContainsKey('UseOsQuery')) {
+		$setting = Get-NitrogenMemberValue -InputObject $ResolvedProfile.Config -Name 'useOsQuery'
+		if ($null -eq $setting) { $setting = Get-NitrogenMemberValue -InputObject $Defaults -Name 'useOsQuery' }
+		if ($null -ne $setting) {
+			if ($setting -isnot [bool]) { throw 'useOsQuery must be a JSON boolean.' }
+			$UseOsQuery = $setting
+		}
+	}
+
 	if (-not (Test-Path -LiteralPath $OutputPath)) {
 		New-Item -Path $OutputPath -ItemType Directory | Out-Null
 	}
-	if ($Scope -eq 'All') {
-		$Scope = @('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers')
+	$inventory = @($Scope | Where-Object { $_ -in 'Software','Network','Containers' })
+	if ($inventory.Count -and !$UseOsQuery) {
+		Write-Warning 'Software, Network and Containers require -UseOsQuery. Skipping optional inventory.'
+	}
+	if ($Scope -contains 'All') {
+		$Scope = @('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers') + $inventory
 	}
 	Write-Verbose "Diagnostic scopes: $($Scope -join ', ')"
 
@@ -145,6 +162,7 @@ function Invoke-AIDiagnostics {
 	foreach ($Item in $Scope) {
 		Write-Verbose "Processing diagnostic scope: $Item"
 		if ($IsMacOS -and $Item -in 'EventLog','Services','Drivers') {
+			if ($UseOsQuery -and $Item -ne 'EventLog') { continue }
 			Write-Warning "$Item diagnostics are unavailable on macOS."
 			continue
 		}
@@ -190,6 +208,10 @@ function Invoke-AIDiagnostics {
 		} catch [System.IO.FileNotFoundException] {
 			Write-Warning "Skipping $Item diagnostics. Required file '$($_.Exception.FileName)' is unavailable."
 		}
+	}
+
+	if ($UseOsQuery) {
+		Add-NitrogenOsQueryInventory -Results $Results -Scope $Scope -MaxItems $MaxItems
 	}
 
 	if ($Sanitize) {
