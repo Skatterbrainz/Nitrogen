@@ -423,6 +423,10 @@ No output is written unless `-PassThru` or `-JSonOutput` is specified.
 
 ## NOTES
 
+Starting in 1.7.0, missing collector commands and unsuccessful native tools produce warnings. Unavailable scopes are omitted from both file and pipeline output. With `-SubmitPrompt`, remaining scopes are still sent. If none are available, Nitrogen saves `{}` and skips the provider. Use `-WarningAction Stop` to treat warnings as terminating errors.
+
+On Linux, missing `modinfo` leaves driver names available without versions. If `hostnamectl` cannot run, the system summary still includes basic OS details.
+
 Alias: `Invoke-AIDeviceDiagnostics`
 
 Some options are platform-specific. Registry diagnostics are only available on Windows. macOS skips EventLog, Services, and Drivers with warnings and reports total memory in bytes. Linux uses `/proc/meminfo` when `Get-MemoryInfo` is unavailable.

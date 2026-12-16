@@ -4,21 +4,22 @@ function get-SystemDrivers {
 	)
 	if ($IsMacOS) { return }
 	if ($IsLinux) {
-		$drvNames = lsmod | tail -n +2 | awk '{print $1}' | Sort-Object | Select-Object -First $MaxItems
+		$modules = Invoke-NitrogenCollectorTool lsmod
+		$drvNames = $modules | Select-Object -Skip 1 | ForEach-Object { ($_ -split '\s+')[0] } |
+			Sort-Object | Select-Object -First $MaxItems
+		$hasModInfo = Get-Command modinfo -CommandType Application -ErrorAction SilentlyContinue
+		if (!$hasModInfo) { Write-Warning 'Drivers: modinfo unavailable. Reporting module names only.' }
 		foreach ($drv in $drvNames) {
-			$ver = $null; $v1 = $null; $v2 = $null
-			$ver = modinfo $drv | grep 'version' | awk '{print $2}'
-			if ($ver.Count -gt 1) {
-				$v1 = $ver[0]
-				$v2 = $ver[1]
-			} else {
-				$v1 = $ver[0]
-				$v2 = $null
+			$details = @{}
+			if ($hasModInfo) {
+				foreach ($line in (Invoke-NitrogenCollectorTool modinfo @($drv) -Optional)) {
+					if ($line -match '^(version|srcversion):\s+(.+)$') { $details[$Matches[1]] = $Matches[2] }
+				}
 			}
 			[pscustomobject]@{
 				Name       = $drv
-				Version    = $v1
-				SrcVersion = $v2
+				Version    = $details.version
+				SrcVersion = $details.srcversion
 			}
 		}
 	} else {

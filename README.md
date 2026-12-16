@@ -14,6 +14,20 @@ This guide covers the tagged release. The `1.7.0` branch is for development.
 
 Run Nitrogen in PowerShell 7.x (`pwsh`). Windows PowerShell 5.1 is no longer supported. The module can load on ARM64, including Apple Silicon.
 
+## Missing dependencies in 1.7.0
+
+Nitrogen checks tools as each requested scope runs. If a required command is missing or a native tool exits unsuccessfully, a warning identifies the affected scope. The report omits that scope and collection continues. A partial report can still be submitted. If all scopes are unavailable, Nitrogen writes an empty JSON object and skips provider submission.
+
+| Linux scope | Dependency and fallback |
+|---|---|
+| EventLog | `journalctl` with access to the system journal |
+| Services | `systemctl` with a running systemd service manager |
+| Drivers | `lsmod` for module names. Without `modinfo`, version fields remain empty. |
+| Memory | `Get-MemoryInfo` or `/proc/meminfo` |
+| System | Basic details remain available without `hostnamectl`, `uptime` or `/etc/os-release`. |
+
+Use `-WarningAction Stop` to stop on warnings when a partial report would be unsuitable. Configuration, credential and output errors still surface.
+
 ## Model selection in 1.7.0
 
 Use `-Model` with any provider to override its profile for one request. Without an override, Nitrogen uses the configured model, then the provider default.

@@ -148,37 +148,47 @@ function Invoke-AIDiagnostics {
 			Write-Warning "$Item diagnostics are unavailable on macOS."
 			continue
 		}
-		switch ($Item) {
-			'EventLog' {
-                Write-Verbose "Collecting EventLog diagnostics for $Item"
-                $Results.EventLog = @(get-SystemEvents -MaxItems $MaxItems)
-			}
-			'Services' {
-				$Results.Services = @(get-SystemServices -MaxItems $MaxItems)
-			}
-			'Processes' {
-				$Results.Processes = @(get-SystemProcesses -MaxItems $MaxItems)
-			}
-			'Registry' {
-				if (-not $IsWindows) {
-					Write-Warning "Registry information is only available on Windows."
-					continue
-				} else {
-					$Results.Registry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+		try {
+			switch ($Item) {
+				'EventLog' {
+					Write-Verbose "Collecting EventLog diagnostics for $Item"
+					$Results.EventLog = @(get-SystemEvents -MaxItems $MaxItems)
+				}
+				'Services' {
+					$Results.Services = @(get-SystemServices -MaxItems $MaxItems)
+				}
+				'Processes' {
+					$Results.Processes = @(get-SystemProcesses -MaxItems $MaxItems)
+				}
+				'Registry' {
+					if (-not $IsWindows) {
+						Write-Warning "Registry information is only available on Windows."
+						continue
+					} else {
+						$Results.Registry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+					}
+				}
+				'Disk' {
+					$Results.Disk = @(Get-SystemDisks -MaxItems $MaxItems)
+				}
+				'Memory' {
+					$Results.Memory = get-SystemMemory -MaxItems $MaxItems
+				}
+				'System' {
+					$Results.System = get-SystemSummary
+				}
+				'Drivers' {
+					$Results.Drivers = @(Get-SystemDrivers -MaxItems $MaxItems)
 				}
 			}
-			'Disk' {
-				$Results.Disk = @(Get-SystemDisks -MaxItems $MaxItems)
-			}
-			'Memory' {
-				$Results.Memory = get-SystemMemory -MaxItems $MaxItems
-			}
-			'System' {
-                $Results.System = get-SystemSummary
-			}
-			'Drivers' {
-				$Results.Drivers = @(Get-SystemDrivers -MaxItems $MaxItems)
-			}
+		} catch [System.Management.Automation.CommandNotFoundException] {
+			$missing = $_.Exception.CommandName
+			if (!$missing) { $missing = $_.Exception.Message }
+			Write-Warning "Skipping $Item diagnostics. Required command '$missing' is unavailable. Check installed modules and PATH."
+		} catch [System.Management.Automation.ApplicationFailedException] {
+			Write-Warning "Skipping $Item diagnostics. $($_.Exception.Message). Check service availability and permissions."
+		} catch [System.IO.FileNotFoundException] {
+			Write-Warning "Skipping $Item diagnostics. Required file '$($_.Exception.FileName)' is unavailable."
 		}
 	}
 
@@ -202,7 +212,9 @@ function Invoke-AIDiagnostics {
 		Write-Warning "-SaveResponseData requires -SubmitPrompt. No provider response was collected."
 	}
 
-	if ($SubmitPrompt.IsPresent) {
+	if ($SubmitPrompt.IsPresent -and $Results.Count -eq 0) {
+		Write-Warning "No requested scopes were available. Skipping provider submission."
+	} elseif ($SubmitPrompt.IsPresent) {
 		# Native file APIs and PowerShell may have different working directories.
 		$JsonFile = (Resolve-Path -LiteralPath $JsonFile -ErrorAction Stop).ProviderPath
 		$ProviderFromProfile = Get-NitrogenMemberValue -InputObject $ResolvedProfile.Config -Name 'provider'
