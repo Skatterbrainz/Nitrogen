@@ -264,3 +264,13 @@ This project is licensed under the MIT License - see the [LICENSE](./LICENSE) fi
 **David Stein**
 
 - GitHub: [@Skatterbrainz](https://github.com/Skatterbrainz)
+
+## Regression tests
+
+Run from the repository root in PowerShell 7.x with Pester 5 installed.
+
+```powershell
+Invoke-Pester -Path ./tests -Output Detailed
+```
+
+The tests use synthetic diagnostics, temporary configuration and output files, and a mocked OpenAI request. No API key or live provider connection is needed.
