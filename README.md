@@ -273,4 +273,11 @@ Run from the repository root in PowerShell 7.x with Pester 5 installed.
 Invoke-Pester -Path ./tests -Output Detailed
 ```
 
-The tests use synthetic diagnostics, temporary configuration and output files, and a mocked OpenAI request. No API key or live provider connection is needed.
+The full suite includes live collector tests for the current platform. These read local system data, which can include usernames, process names and event messages. They write diagnostics to Pester's temporary TestDrive and check the JSON structure without printing records. Pester removes the temporary files after the run. No test requires an API key or submits diagnostics to a provider.
+
+To run only the synthetic regression tests or only the live collectors, use the corresponding command.
+
+```powershell
+Invoke-Pester -Path ./tests -ExcludeTag Integration
+Invoke-Pester -Path ./tests -Tag Integration
+```
