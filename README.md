@@ -2,8 +2,8 @@
 
 PowerShell module for collecting local diagnostics and optionally sending them to AI providers for analysis.
 
-![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-blue)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-orange)
+![PowerShell](https://img.shields.io/badge/PowerShell-7.x-blue)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 Nitrogen collects targeted system telemetry (event logs, services, processes, disk, memory, and system details), saves the results to JSON, and can submit a prompt to supported AI APIs for troubleshooting guidance.
@@ -13,23 +13,23 @@ Nitrogen collects targeted system telemetry (event logs, services, processes, di
 This module is designed for quick, repeatable diagnostics on local machines with an AI-assisted workflow when needed:
 
 - collect only the scopes you care about
-- capture problematic-only entries where supported
 - persist output to disk for audit/sharing
 - optionally submit a summary prompt to OpenAI, Anthropic, Azure OpenAI, Google Gemini, Perplexity, or an on-premises [Ollama](https://ollama.com) server
 
 ## ✨ Features
 
-- 🩺 **Multi-scope diagnostics** - Collect `EventLog`, `Services`, `Processes`, `Registry`, `Disk`, `Memory`, and `System`
+- 🩺 **Multi-scope diagnostics** - Collect `EventLog`, `Services`, `Processes`, `Registry`, `Disk`, `Memory`, `System`, and `Drivers`. Use `All` for all available scopes
 - 💾 **Structured output** - Saves `Diagnostics.json` to your selected output folder
 - 🧠 **AI-assisted analysis** - Submit collected data to supported AI providers
-- 🧰 **Cross-platform defaults** - Sensible output path defaults on Windows and Linux
-- ⚠️ **Problem-focused mode** - Use `-ProblemsOnly` to target likely issues where applicable
+- 🧰 **Cross-platform defaults** - Sensible output path defaults on Windows, Linux, and macOS
+- 📁 **Optional response export** - Save provider response data to `Diagnosis.json` with `-SaveResponseData`
 - 📤 **Flexible output modes** - Return object output (`-PassThru`) or JSON (`-JSonOutput`)
+
+Registry requires Windows. On macOS, EventLog, Services, and Drivers are skipped with warnings. Memory reports total bytes on macOS.
 
 ## Requirements
 
-- PowerShell 5.1 or higher
-- Windows PowerShell or PowerShell (Core) on Windows/Linux
+- PowerShell 7.x on Windows, Linux, or macOS
 - Network connectivity for AI provider calls (`-SubmitPrompt`)
 - API keys via one of:
   - Environment variables, or
@@ -43,14 +43,15 @@ This module is designed for quick, repeatable diagnostics on local machines with
 
 ### From PowerShell Gallery
 
-PowerShell Core
+PowerShell 7 with PSResourceGet
    ```powershell
    Install-PSResource Nitrogen
    ```
-Windows PowerShell
+Alternatively, with PowerShellGet
    ```powershell
    Install-Module Nitrogen
    ```
+
 ### From GitHub
 
 2. **Clone the repository**
@@ -82,7 +83,7 @@ Initialize-NitrogenConfig
 Get-NitrogenConfig
 
 # Update prompt text in global config
-Set-NitrogenPrompt -Key diagnostics.default -Prompt "Analyze diagnostics and provide concise actions."
+Set-NitrogenPrompt -Key diagnostics.default -Prompt "Return only valid JSON findings with severity, category, recommendation, and documentation URL."
 
 # Collect event log and services diagnostics to default path
 Invoke-AIDiagnostics -Scope EventLog,Services
@@ -91,22 +92,29 @@ Invoke-AIDiagnostics -Scope EventLog,Services
 Invoke-AIDiagnostics -Scope Processes,Disk,Memory,System -PassThru
 
 # Return diagnostics as JSON text
-Invoke-AIDiagnostics -Scope EventLog,Services -PassThru -JSonOutput
+Invoke-AIDiagnostics -Scope EventLog,Services -JSonOutput
 
 # Submit diagnostics to OpenAI
 Invoke-AIDiagnostics -Scope EventLog,Services,System -SubmitPrompt -Provider OpenAI
+
+# Save provider response to Diagnosis.json in the same output path as Diagnostics.json
+Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Provider OpenAI -SaveResponseData
 
 # Use profile and config file
 Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Profile default
 
 # Include AI response in PassThru output under "Diagnosis"
 Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Provider OpenAI -PassThru
+
+# Include AI response and return full payload as JSON
+# (Diagnosis.Collection is normalized to JSON objects when possible;
+# non-JSON provider output is preserved as {"rawText":"..."})
+Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Provider OpenAI -JSonOutput
 ```
 
 ### Default output path behavior
 
-- **Windows:** `$env:USERPROFILE\Documents\Nitrogen`
-- **Linux:** `$env:HOME/Documents/Nitrogen`
+All platforms use `$HOME/Documents/Nitrogen`.
 
 ## ⚙️ Configuration File
 
@@ -148,7 +156,7 @@ Example config:
     }
   },
   "prompts": {
-    "diagnostics.default": "Analyze diagnostics and return concise, actionable findings."
+    "diagnostics.default": "Analyze diagnostics and return only valid JSON (no markdown) as an array of Finding, TimeStamp, Severity, Category, Recommendation, DocumentationURL objects."
   }
 }
 ```
@@ -190,7 +198,7 @@ Prompt helpers:
 Get-NitrogenConfig -Scope Local
 
 # Update local prompt and assign it to a profile
-Set-NitrogenPrompt -Scope Local -Key diagnostics.brief -Prompt "Summarize only urgent issues." -ProfileName default
+Set-NitrogenPrompt -Scope Local -Key diagnostics.brief -Prompt "Return only valid JSON findings for urgent issues with fields Finding, TimeStamp, Severity, Category, Recommendation, DocumentationURL." -ProfileName default
 ```
 
 ## 🏠 On-Premises Models (Ollama)
@@ -256,3 +264,20 @@ This project is licensed under the MIT License - see the [LICENSE](./LICENSE) fi
 **David Stein**
 
 - GitHub: [@Skatterbrainz](https://github.com/Skatterbrainz)
+
+## Regression tests
+
+Run from the repository root in PowerShell 7.x with Pester 5 installed.
+
+```powershell
+Invoke-Pester -Path ./tests -Output Detailed
+```
+
+The full suite includes live collector tests for the current platform. These read local system data, which can include usernames, process names and event messages. They write diagnostics to Pester's temporary TestDrive and check the JSON structure without printing records. Pester removes the temporary files after the run. No test requires an API key or submits diagnostics to a provider.
+
+To run only the synthetic regression tests or only the live collectors, use the corresponding command.
+
+```powershell
+Invoke-Pester -Path ./tests -ExcludeTag Integration
+Invoke-Pester -Path ./tests -Tag Integration
+```

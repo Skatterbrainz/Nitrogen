@@ -12,10 +12,10 @@
 RootModule = '.\Nitrogen.psm1'
 
 # Version number of this module.
-ModuleVersion = '1.3.0'
+ModuleVersion = '1.6.0'
 
 # Supported PSEditions (Core, Desktop)
-CompatiblePSEditions = @('Core', 'Desktop')
+CompatiblePSEditions = @('Core')
 
 # ID used to uniquely identify this module
 GUID = '49f4147e-7b12-4e94-9db7-1c0c2a3fd09e'
@@ -33,13 +33,13 @@ Copyright = '(c) 2026 David Stein. All rights reserved.'
 Description = 'Stuff a little AI into diagnosing your local machine with AI assistance'
 
 # Minimum version of the PowerShell engine required by this module
-PowerShellVersion = '5.1'
+PowerShellVersion = '7.0'
 
 # Name of the PowerShell host required by this module
 # PowerShellHostName = ''
 
 # Minimum version of the PowerShell host required by this module
-PowerShellHostVersion = '5.1'
+# PowerShellHostVersion = ''
 
 # Minimum version of Microsoft .NET Framework required by this module. This prerequisite is valid for the PowerShell Desktop edition only.
 # DotNetFrameworkVersion = ''
@@ -48,7 +48,7 @@ PowerShellHostVersion = '5.1'
 # ClrVersion = ''
 
 # Processor architecture (None, X86, Amd64) required by this module
-ProcessorArchitecture = 'Amd64'
+# ProcessorArchitecture = 'Amd64'
 
 # Modules that must be imported into the global environment prior to importing this module
 # RequiredModules = @()
@@ -105,7 +105,7 @@ PrivateData = @{
     PSData = @{
 
         # Tags applied to this module. These help with module discovery in online galleries.
-        Tags = @('ai','nitrogen','diagnostics','device','windows','linux','computer','troubleshoot','skatterbrainz','gemini','openai','perplexity','claude','anthropic','ollama')
+        Tags = @('ai','nitrogen','diagnostics','device','windows','linux','macos','computer','troubleshoot','skatterbrainz','gemini','openai','perplexity','claude','anthropic','ollama')
 
         # A URL to the license for this module.
         LicenseUri = 'https://github.com/Skatterbrainz/Nitrogen/blob/main/LICENSE'
@@ -117,7 +117,12 @@ PrivateData = @{
         # IconUri = ''
 
         # ReleaseNotes of this module
-        # ReleaseNotes = ''
+        ReleaseNotes = @'
+1.6.0 requires PowerShell 7.x. Windows PowerShell 5.1 is no longer supported.
+Use -JSonOutput without -PassThru. Collection scopes keep their array shape for zero or one record.
+Adds macOS system and memory diagnostics, permits ARM64 imports and improves Linux memory collection.
+Registry is Windows-only. macOS skips EventLog, Services and Drivers.
+'@
 
         # Prerelease string of this module
         # Prerelease = ''

@@ -15,7 +15,7 @@ Collects local system diagnostics and optionally submits them to an AI provider 
 ```powershell
 Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-Provider <String>]
  [-Profile <String>] [-ConfigPath <String>] [-ApiKey <String>] [-MaxItems <Int32>] [-PassThru]
- [-JSonOutput] [<CommonParameters>]
+ [-SaveResponseData] [-JSonOutput] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,7 +36,7 @@ Precedence (highest to lowest): command parameters, local config, global config,
 
 `-Profile` selects which profile under `profiles` to use.
 
-On Linux, registry collection is skipped with a warning.
+On Linux and macOS, registry collection is skipped with a warning.
 
 ## EXAMPLES
 
@@ -70,7 +70,7 @@ data as PowerShell objects.
 ### Example 4
 
 ```powershell
-Invoke-AIDiagnostics -Scope EventLog, Services -OutputPath "C:\Diagnostics" -PassThru -JSonOutput
+Invoke-AIDiagnostics -Scope EventLog, Services -OutputPath "C:\Diagnostics" -JSonOutput
 ```
 
 Exports EventLog and Services diagnostics to the specified output path and returns the collected
@@ -100,6 +100,15 @@ Invoke-AIDiagnostics -Scope EventLog, Services -SubmitPrompt -Provider OpenAI -P
 
 Returns diagnostics plus a `Diagnosis` collection containing the AI response metadata and output.
 
+### Example 8
+
+```powershell
+Invoke-AIDiagnostics -Scope EventLog, Services -SubmitPrompt -Provider OpenAI -SaveResponseData
+```
+
+Saves diagnostics to `Diagnostics.json` and provider response data to `Diagnosis.json` in the same
+output path.
+
 ## PARAMETERS
 
 ### -Scope
@@ -114,12 +123,14 @@ Accepted values:
 - `Disk`
 - `Memory`
 - `System`
+- `Drivers`
+- `All`
 
 ```yaml
 Type: String[]
 Parameter Sets: (All)
 Aliases:
-Accepted values: EventLog, Services, Processes, Registry, Disk, Memory, System
+Accepted values: EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers, All
 
 Required: True
 Position: Named
@@ -132,9 +143,7 @@ Accept wildcard characters: False
 
 Specifies the path where diagnostic output files are written.
 
-Defaults:
-- Windows: `$env:USERPROFILE\Documents\AIDiagnostics`
-- Linux: `$env:HOME/Documents/AIDiagnostics`
+Defaults to `$HOME/Documents/Nitrogen` on all platforms.
 
 ```yaml
 Type: String
@@ -143,7 +152,7 @@ Aliases:
 
 Required: False
 Position: Named
-Default value: Platform dependent
+Default value: $HOME/Documents/Nitrogen
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -245,7 +254,7 @@ Accept wildcard characters: False
 
 ### -MaxItems
 
-Limits the number of records collected per selected scope.
+Limits the number of records collected per selected scope. Must be positive.
 
 ```yaml
 Type: Int32
@@ -264,7 +273,25 @@ Accept wildcard characters: False
 Returns collected diagnostics to the pipeline.
 
 Use with `-JSonOutput` to return JSON instead of objects. When `-SubmitPrompt` is also used, the
-returned payload includes a `Diagnosis` collection with the provider response.
+returned payload includes a `Diagnosis` collection with provider response data normalized to JSON.
+If a provider returns non-JSON text, the entry is preserved as `{ "rawText": "<original>" }`.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveResponseData
+
+Saves provider response data to `Diagnosis.json` in the same output path as `Diagnostics.json`.
+Requires `-SubmitPrompt`.
 
 ```yaml
 Type: SwitchParameter
@@ -280,7 +307,8 @@ Accept wildcard characters: False
 
 ### -JSonOutput
 
-When used with `-PassThru`, returns diagnostics as JSON.
+Returns diagnostics as JSON. AI diagnosis responses are parsed as JSON
+when possible.
 
 ```yaml
 Type: SwitchParameter
@@ -309,18 +337,18 @@ Returned when `-PassThru` is specified and `-JSonOutput` is not used. Includes `
 
 ### System.String
 
-Returned when `-PassThru -JSonOutput` is specified. Includes `Diagnosis` when `-SubmitPrompt` is
+Returned when `-JSonOutput` is specified. Includes `Diagnosis` when `-SubmitPrompt` is
 used.
 
 ### None
 
-No output is written unless `-PassThru` is specified.
+No output is written unless `-PassThru` or `-JSonOutput` is specified.
 
 ## NOTES
 
 Alias: `Invoke-AIDeviceDiagnostics`
 
-Some options are platform-specific. Registry diagnostics are only available on Windows.
+Some options are platform-specific. Registry diagnostics are only available on Windows. macOS skips EventLog, Services, and Drivers with warnings.
 
 For secure cross-device workflows, keep non-secret settings in config files and store API keys in a
 secret vault (for example SecretManagement + SecretStore) referenced by `apiKeyRef`.

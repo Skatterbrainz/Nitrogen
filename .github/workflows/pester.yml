@@ -1,0 +1,34 @@
+name: Pester
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Run regression tests with PowerShell 7
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSVersionTable
+          $version = '5.7.1'
+          if (-not (Get-Module Pester -ListAvailable | Where-Object Version -eq $version)) {
+              Install-Module Pester -RequiredVersion $version -Repository PSGallery -Scope CurrentUser -Force -SkipPublisherCheck
+          }
+          Import-Module Pester -RequiredVersion $version -Force
+          Invoke-Pester -Path ./tests -Output Detailed -CI

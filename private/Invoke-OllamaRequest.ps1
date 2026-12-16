@@ -25,7 +25,7 @@ function Invoke-OllamaRequest {
 		to the Ollama /api/chat endpoint. Ollama has no file upload API, so the JSON content is
 		embedded in the user message. Returns the response text from the model.
 
-		Works in Windows PowerShell 5.1 and PowerShell 7+.
+		Requires PowerShell 7.x.
 	.PARAMETER Prompt
 		The prompt text to send to the model.
 	.PARAMETER File

@@ -2,7 +2,8 @@ function get-SystemDrivers {
 	param (
 		[parameter(Mandatory=$false)][int]$MaxItems = 100
 	)
-	if ($IsLinux -or $IsMacOS) {
+	if ($IsMacOS) { return }
+	if ($IsLinux) {
 		$drvNames = lsmod | tail -n +2 | awk '{print $1}' | Sort-Object | Select-Object -First $MaxItems
 		foreach ($drv in $drvNames) {
 			$ver = $null; $v1 = $null; $v2 = $null
