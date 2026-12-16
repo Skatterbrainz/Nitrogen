@@ -12,7 +12,7 @@
 RootModule = '.\Nitrogen.psm1'
 
 # Version number of this module.
-ModuleVersion = '1.6.0'
+ModuleVersion = '1.7.0'
 
 # Supported PSEditions (Core, Desktop)
 CompatiblePSEditions = @('Core')
@@ -118,6 +118,7 @@ PrivateData = @{
 
         # ReleaseNotes of this module
         ReleaseNotes = @'
+Previous release (1.6.0)
 1.6.0 requires PowerShell 7.x. Windows PowerShell 5.1 is no longer supported.
 Use -JSonOutput without -PassThru. Collection scopes keep their array shape for zero or one record.
 Adds macOS system and memory diagnostics, permits ARM64 imports and improves Linux memory collection.

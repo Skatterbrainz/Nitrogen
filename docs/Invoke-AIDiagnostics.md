@@ -13,7 +13,7 @@ Collects local system diagnostics and optionally submits them to an AI provider 
 ## SYNTAX
 
 ```powershell
-Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-Provider <String>]
+Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-CustomPrompt <String>] [-Provider <String>]
  [-Profile <String>] [-ConfigPath <String>] [-ApiKey <String>] [-MaxItems <Int32>] [-PassThru]
  [-SaveResponseData] [-JSonOutput] [<CommonParameters>]
 ```
@@ -32,11 +32,11 @@ When `-SubmitPrompt` is used, provider settings can be resolved from configurati
 - Local: `./.nitrogen/config.json`
 - Optional explicit overlay: `-ConfigPath`
 
-Precedence (highest to lowest): command parameters, local config, global config, built-in defaults.
+Precedence (highest to lowest): command parameters, explicit `-ConfigPath` overlay, local config, global config, built-in defaults.
 
 `-Profile` selects which profile under `profiles` to use.
 
-On Linux and macOS, registry collection is skipped with a warning.
+Nitrogen 1.6.0 requires PowerShell 7.x. For a cross-platform example, run `Invoke-AIDiagnostics -Scope Processes,Disk -JSonOutput`.
 
 ## EXAMPLES
 
@@ -159,7 +159,7 @@ Accept wildcard characters: False
 
 ### -SubmitPrompt
 
-Submits the collected diagnostics file to the selected provider for AI analysis.
+Requests AI analysis after saving diagnostics. A failed write stops submission. AzureOpenAI and Perplexity currently send only the prompt.
 
 ```yaml
 Type: SwitchParameter
@@ -169,6 +169,22 @@ Aliases:
 Required: False
 Position: Named
 Default value: False
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -CustomPrompt
+
+Overrides the configured or built-in prompt for this submission. The built-in prompt identifies the operating system.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```
@@ -183,12 +199,13 @@ Accepted values:
 - `AzureOpenAI`
 - `Google`
 - `Perplexity`
+- `Ollama`
 
 ```yaml
 Type: String
 Parameter Sets: (All)
 Aliases:
-Accepted values: OpenAI, Anthropic, AzureOpenAI, Google, Perplexity
+Accepted values: OpenAI, Anthropic, AzureOpenAI, Google, Perplexity, Ollama
 
 Required: False
 Position: Named
@@ -207,6 +224,7 @@ You can also use environment variables:
 - `$env:GEMINI_API_KEY`
 - `$env:AZURE_OPENAI_API_KEY`
 - `$env:PERPLEXITY_API_KEY`
+- `$env:OLLAMA_API_KEY` (optional for an authenticating proxy)
 
 ```yaml
 Type: String
@@ -254,7 +272,7 @@ Accept wildcard characters: False
 
 ### -MaxItems
 
-Limits the number of records collected per selected scope. Must be positive.
+Sets a positive limit for collection scopes. Windows applies the limit separately to the System and Application event logs before filtering.
 
 ```yaml
 Type: Int32
@@ -270,9 +288,9 @@ Accept wildcard characters: False
 
 ### -PassThru
 
-Returns collected diagnostics to the pipeline.
+Returns collected diagnostics to the pipeline. Processes, Disk, Services, EventLog, Drivers and Diagnosis.Collection retain array shape for zero or one record.
 
-Use with `-JSonOutput` to return JSON instead of objects. When `-SubmitPrompt` is also used, the
+`-JSonOutput` works independently and takes precedence over `-PassThru`. When `-SubmitPrompt` is also used, the
 returned payload includes a `Diagnosis` collection with provider response data normalized to JSON.
 If a provider returns non-JSON text, the entry is preserved as `{ "rawText": "<original>" }`.
 
@@ -348,7 +366,7 @@ No output is written unless `-PassThru` or `-JSonOutput` is specified.
 
 Alias: `Invoke-AIDeviceDiagnostics`
 
-Some options are platform-specific. Registry diagnostics are only available on Windows. macOS skips EventLog, Services, and Drivers with warnings.
+Some options are platform-specific. Registry diagnostics are only available on Windows. macOS skips EventLog, Services, and Drivers with warnings and reports total memory in bytes. Linux uses `/proc/meminfo` when `Get-MemoryInfo` is unavailable.
 
 For secure cross-device workflows, keep non-secret settings in config files and store API keys in a
 secret vault (for example SecretManagement + SecretStore) referenced by `apiKeyRef`.
