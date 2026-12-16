@@ -14,6 +14,17 @@ This guide covers the tagged release. The `1.7.0` branch is for development.
 
 Run Nitrogen in PowerShell 7.x (`pwsh`). Windows PowerShell 5.1 is no longer supported. The module can load on ARM64, including Apple Silicon.
 
+## Prompt options in 1.7.0
+
+Use `-AppendPrompt` to extend the configured profile prompt or the built-in default. Use `-NewPrompt` to replace it for one request. The previous `-CustomPrompt` name remains an alias.
+
+```powershell
+Invoke-AIDiagnostics -Scope Disk -SubmitPrompt -Provider OpenAI -AppendPrompt "Also, flag volumes below 10% free space."
+Invoke-AIDiagnostics -Scope Disk -SubmitPrompt -Provider OpenAI -NewPrompt "Summarize disk usage in one paragraph."
+```
+
+If you supply both, Nitrogen appends the extra instructions to the replacement after a blank line and sends one prompt.
+
 ## Preview in 1.7.0 — optional sanitization
 
 With the development module loaded, inspect a masked report locally before deciding whether to share it.

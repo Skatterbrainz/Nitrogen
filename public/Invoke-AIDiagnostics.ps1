@@ -27,11 +27,14 @@ function Invoke-AIDiagnostics {
 	.PARAMETER SubmitPrompt
 		Switch to submit the collected diagnostics to the AI provider.
 
-	.PARAMETER CustomPrompt
-		Specifies a custom prompt to submit to the AI provider.
+	.PARAMETER NewPrompt
+		Replaces the prompt for this submission. CustomPrompt remains an alias.
+
+	.PARAMETER AppendPrompt
+		Adds instructions after a blank line to the selected prompt, including a NewPrompt override.
 
 	.PARAMETER Provider
-		Specifies the AI provider to use. Valid values are EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers and All.
+		Specifies the AI provider to use. Valid values are OpenAI, Anthropic, AzureOpenAI, Google, Perplexity and Ollama.
 
 		'Ollama' submits to an on-premises Ollama server. Set the server address and model under
 		providers.Ollama (endpoint, model, numCtx, maxTokens, timeoutSec, keepAlive, format) in config.json.
@@ -89,7 +92,7 @@ function Invoke-AIDiagnostics {
 		[parameter(Mandatory=$true)][ValidateSet('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers','All')][string[]]$Scope,
 		[parameter(Mandatory=$false)][string]$OutputPath = (Join-Path $HOME 'Documents/Nitrogen'),
 		[parameter(Mandatory=$false)][switch]$SubmitPrompt,
-		[parameter(Mandatory=$false)][string]$CustomPrompt,
+		[parameter(Mandatory=$false)][Alias('CustomPrompt')][string]$NewPrompt,
 		[parameter(Mandatory=$false)][ValidateSet('OpenAI','Anthropic','AzureOpenAI','Google','Perplexity','Ollama')][string]$Provider,
 		[parameter(Mandatory=$false)][string]$Profile,
 		[parameter(Mandatory=$false)][string]$ConfigPath,
@@ -98,7 +101,8 @@ function Invoke-AIDiagnostics {
 		[parameter(Mandatory=$false)][switch]$PassThru,
 		[parameter(Mandatory=$false)][switch]$SaveResponseData,
 		[parameter(Mandatory=$false)][switch]$JSonOutput,
-		[switch]$Sanitize
+		[switch]$Sanitize,
+		[string]$AppendPrompt
 	)
 
 	$Config = Get-NitrogenEffectiveConfig -ConfigPath $ConfigPath
@@ -205,11 +209,14 @@ function Invoke-AIDiagnostics {
 		}
 		$ProviderConfig = Resolve-NitrogenProviderConfig -ProfileConfig $ResolvedProfile.Config -Provider $ResolvedProvider
 
-		if (![string]::IsNullOrEmpty($CustomPrompt)) {
-			$promptString = $CustomPrompt
+		if (![string]::IsNullOrEmpty($NewPrompt)) {
+			$promptString = $NewPrompt
 		} else {
 			$promptFromConfig = Get-NitrogenPromptText -Config $Config -ProfileConfig $ResolvedProfile.Config
 			$promptString = if ([string]::IsNullOrWhiteSpace($promptFromConfig)) { $script:DefaultPrompt } else { $promptFromConfig }
+		}
+		if (-not [string]::IsNullOrWhiteSpace($AppendPrompt)) {
+			$promptString = "$promptString`n`n$AppendPrompt"
 		}
 		$ResolvedApiKey = if (-not [string]::IsNullOrWhiteSpace($ApiKey)) { $ApiKey } else { Get-NitrogenApiKey -Provider $ResolvedProvider -ProviderConfig $ProviderConfig }
 		if ($Sanitize) { $promptString = Protect-NitrogenText $promptString $map }

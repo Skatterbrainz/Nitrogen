@@ -13,7 +13,7 @@ Collects local system diagnostics and optionally submits them to an AI provider 
 ## SYNTAX
 
 ```powershell
-Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-CustomPrompt <String>] [-Provider <String>]
+Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-NewPrompt <String>] [-AppendPrompt <String>] [-Provider <String>]
  [-Profile <String>] [-ConfigPath <String>] [-ApiKey <String>] [-MaxItems <Int32>] [-PassThru]
  [-SaveResponseData] [-JSonOutput] [-Sanitize] [<CommonParameters>]
 ```
@@ -173,9 +173,25 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -CustomPrompt
+### -NewPrompt
 
 Overrides the configured or built-in prompt for this submission. The built-in prompt identifies the operating system.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases: CustomPrompt
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -AppendPrompt
+
+Adds instructions after a blank line in the profile prompt or, if none is configured, the built-in prompt. When used with `-NewPrompt`, the extra instructions follow the replacement text. Nitrogen submits one combined prompt without modifying configuration. `-Sanitize` applies to the combined text.
 
 ```yaml
 Type: String

@@ -102,4 +102,26 @@ Describe 'Invoke-AIDiagnostics' {
         $findings[0].Finding | Should -Be 'Synthetic finding'
         (Get-Content "$output/Diagnosis.json" -Raw | ConvertFrom-Json).Provider | Should -Be 'OpenAI'
     }
+
+    It 'appends instructions to the built-in prompt in one request' {
+        Invoke-AIDiagnostics @params -SubmitPrompt -Provider OpenAI -ApiKey fixture -AppendPrompt 'Also check memory.'
+        Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Exactly -Times 1 -ParameterFilter {
+            $Prompt.StartsWith('Analyze the following') -and $Prompt.EndsWith("`n`nAlso check memory.")
+        }
+    }
+
+    It 'extends the profile prompt or replaces it for one submission' {
+        Mock Get-NitrogenEffectiveConfig -ModuleName Nitrogen {
+            @{ profiles = @{ default = @{ prompt = 'brief' } }; prompts = @{ brief = 'Base' } }
+        }
+        $params.SubmitPrompt = $true
+        $params.Provider = 'OpenAI'
+        $params.ApiKey = 'fixture'
+        Invoke-AIDiagnostics @params -AppendPrompt 'Extra'
+        Invoke-AIDiagnostics @params -NewPrompt 'Override'
+        Invoke-AIDiagnostics @params -NewPrompt 'Alternate' -AppendPrompt 'Extra'
+        Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Times 1 -Exactly -ParameterFilter { $Prompt -eq "Base`n`nExtra" }
+        Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Times 1 -Exactly -ParameterFilter { $Prompt -eq 'Override' }
+        Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Times 1 -Exactly -ParameterFilter { $Prompt -eq "Alternate`n`nExtra" }
+    }
 }
