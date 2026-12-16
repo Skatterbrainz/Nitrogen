@@ -105,7 +105,7 @@ PrivateData = @{
     PSData = @{
 
         # Tags applied to this module. These help with module discovery in online galleries.
-        Tags = @('ai','nitrogen','diagnostics','device','windows','linux','computer','troubleshoot','skatterbrainz','gemini','openai','perplexity','claude','anthropic','ollama')
+        Tags = @('ai','nitrogen','diagnostics','device','windows','linux','macos','computer','troubleshoot','skatterbrainz','gemini','openai','perplexity','claude','anthropic','ollama')
 
         # A URL to the license for this module.
         LicenseUri = 'https://github.com/Skatterbrainz/Nitrogen/blob/main/LICENSE'
@@ -117,7 +117,12 @@ PrivateData = @{
         # IconUri = ''
 
         # ReleaseNotes of this module
-        # ReleaseNotes = ''
+        ReleaseNotes = @'
+1.6.0 requires PowerShell 7.x. Windows PowerShell 5.1 is no longer supported.
+Use -JSonOutput without -PassThru. Collection scopes keep their array shape for zero or one record.
+Adds macOS system and memory diagnostics, permits ARM64 imports and improves Linux memory collection.
+Registry is Windows-only. macOS skips EventLog, Services and Drivers.
+'@
 
         # Prerelease string of this module
         # Prerelease = ''

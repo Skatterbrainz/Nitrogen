@@ -164,7 +164,7 @@ function Invoke-AIDiagnostics {
 	$JsonFile = Join-Path $OutputPath "Diagnostics.json"
 
 	Write-Verbose "Saving diagnostics to $JsonFile"
-	$Results | ConvertTo-Json -Depth 5 | Set-Content -Path $JsonFile
+	$Results | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $JsonFile -ErrorAction Stop
 
 	if ($SaveResponseData.IsPresent -and -not $SubmitPrompt.IsPresent) {
 		Write-Warning "-SaveResponseData requires -SubmitPrompt. No provider response was collected."
@@ -299,22 +299,19 @@ function Invoke-AIDiagnostics {
 		if (-not $Results.Contains('Diagnosis')) {
 			$Results['Diagnosis'] = @()
 		}
-		$diagnosisCollection = if ($JSonOutput) {
-			ConvertTo-NitrogenDiagnosisJson -InputItems $ResponseItems
-		}
-		else {
-			$ResponseItems
+		if ($JSonOutput) {
+			$ResponseItems = @(ConvertTo-NitrogenDiagnosisJson -InputItems $ResponseItems)
 		}
 		$Results.Diagnosis += [pscustomobject]@{
 			Provider   = $ResolvedProvider
 			Generated  = (Get-Date).ToString('o')
-			Collection = $diagnosisCollection
+			Collection = $ResponseItems
 		}
 
 		if ($SaveResponseData.IsPresent) {
 			$diagnosisFile = Join-Path $OutputPath "Diagnosis.json"
 			Write-Verbose "Saving provider response to $diagnosisFile"
-			$Results.Diagnosis | ConvertTo-Json -Depth 10 | Set-Content -Path $diagnosisFile
+			$Results.Diagnosis | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $diagnosisFile -ErrorAction Stop
 		}
 	}
 	if ($JSonOutput -or $PassThru) {

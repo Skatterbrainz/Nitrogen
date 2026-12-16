@@ -1,5 +1,14 @@
 # Revision History
 
+## 1.6.0 - Unreleased
+
+- **Breaking change** — Run Nitrogen in PowerShell 7.x (`pwsh`). Windows PowerShell 5.1 is no longer supported.
+- Use `-JSonOutput` without `-PassThru`. Processes, Disk, Services, EventLog, Drivers and `Diagnosis.Collection` retain arrays for zero or one record. Scripts expecting a single object should index the array or iterate over it.
+- Stop before provider submission if saving diagnostics fails. Reject nonpositive `-MaxItems` values.
+- Use the current platform in the built-in prompt and default to `$HOME/Documents/Nitrogen`. Import quietly and allow ARM64 hosts.
+- Add macOS system and memory collection and a Linux memory fallback using `/proc/meminfo`. Registry requires Windows. macOS skips EventLog, Services and Drivers with warnings.
+- Run Pester regression and live collector tests on Linux, Windows and macOS through GitHub Actions.
+
 ## 1.5.0 - 2026-12-06
 - Added `-SaveResponseData` to `Invoke-AIDiagnostics` to write provider response output to `Diagnosis.json` in the same folder as `Diagnostics.json`.
 

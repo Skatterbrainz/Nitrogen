@@ -26,7 +26,7 @@ function ConvertTo-NitrogenDiagnosisJson {
 		}
 
 		try {
-			$normalized += ($candidate | ConvertFrom-Json -ErrorAction Stop)
+			$normalized += @($candidate | ConvertFrom-Json -ErrorAction Stop)
 		}
 		catch {
 			$normalized += [pscustomobject]@{ rawText = $item }

@@ -77,13 +77,29 @@ Describe 'Invoke-AIDiagnostics' {
         { Invoke-AIDiagnostics @params -SubmitPrompt } | Should -Throw '*Provider is required*'
     }
 
+    It 'does not submit stale diagnostics after a failed write' {
+        New-Item -ItemType Directory -Path "$output/Diagnostics.json" -Force | Out-Null
+        { Invoke-AIDiagnostics @params -SubmitPrompt -Provider OpenAI -ApiKey 'fixture' -ErrorAction Continue } | Should -Throw
+        Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Exactly -Times 0
+    }
+
+    It 'preserves an empty findings array' {
+        Mock Invoke-OpenAIRequest -ModuleName Nitrogen { '[]' }
+        $json = Invoke-AIDiagnostics @params -SubmitPrompt -Provider OpenAI -ApiKey 'fixture' -JSonOutput
+        $findings = ($json | ConvertFrom-Json).Diagnosis[0].Collection
+        ($findings -is [array]) | Should -BeTrue
+        $findings.Count | Should -Be 0
+    }
+
     It 'uses the platform prompt and saves a parsed synthetic diagnosis' {
         $json = Invoke-AIDiagnostics @params -SubmitPrompt -Provider OpenAI -ApiKey 'fixture' -SaveResponseData -JSonOutput
         $platform = if ($IsWindows) { 'Windows' } elseif ($IsMacOS) { 'macOS' } else { 'Linux' }
         Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Exactly -Times 1 -ParameterFilter {
             $Prompt -like "*$platform*" -and $ApiKey -eq 'fixture'
         }
-        ($json | ConvertFrom-Json).Diagnosis[0].Collection[0].Finding | Should -Be 'Synthetic finding'
+        $findings = ($json | ConvertFrom-Json).Diagnosis[0].Collection
+        ($findings -is [array]) | Should -BeTrue
+        $findings[0].Finding | Should -Be 'Synthetic finding'
         (Get-Content "$output/Diagnosis.json" -Raw | ConvertFrom-Json).Provider | Should -Be 'OpenAI'
     }
 }
