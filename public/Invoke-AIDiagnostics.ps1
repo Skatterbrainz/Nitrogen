@@ -200,7 +200,7 @@ function Invoke-AIDiagnostics {
 		foreach ($name in $Results.System.ComputerName, [Environment]::MachineName) {
 			if ($name) { $null = Get-NitrogenAlias $map COMPUTER $name }
 		}
-		$Results = Protect-NitrogenData $Results $map 5
+		$Results = Protect-NitrogenData $Results $map 5 -Diagnostics
 	}
 
 	$JsonFile = Join-Path $OutputPath "Diagnostics.json"

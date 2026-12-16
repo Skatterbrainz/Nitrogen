@@ -76,4 +76,37 @@ Describe 'Diagnostic privacy' {
         (Invoke-AIDiagnostics @params -PassThru -Profile local).System.User | Should -Be 'demo.person'
         (Invoke-AIDiagnostics @params -PassThru -Sanitize:$false).System.User | Should -Be 'demo.person'
     }
+
+    It 'keeps system metadata while masking identical values in other fields' {
+        Mock get-SystemSummary -ModuleName Nitrogen {
+            @{ ComputerName='T480'; User='fixture-user'; Model='ThinkPad T480'; Manufacturer='T480 Labs'
+               KernelVersion='Unix 6.8.0.52'; OSVersion='OS 10.0.1.2'; BIOSVersion='1.2.3.4' }
+        }
+        Mock get-SystemProcesses -ModuleName Nitrogen {
+            @{ Message='T480 6.8.0.52'; Nested=@{ Model='T480'; Version='6.8.0.52' } }
+        }
+        $data = Invoke-AIDiagnostics @params -Sanitize -PassThru
+        $data.System.Model | Should -Be 'ThinkPad T480'
+        $data.System.Manufacturer | Should -Be 'T480 Labs'
+        $data.System.ComputerName | Should -Be '[COMPUTER_1]'
+        $data.System.KernelVersion | Should -Be 'Unix 6.8.0.52'
+        $data.System.OSVersion | Should -Be 'OS 10.0.1.2'
+        $data.System.BIOSVersion | Should -Be '1.2.3.4'
+        $data.Processes[0].Message | Should -Be '[COMPUTER_1] [IP_1]'
+        $data.Processes[0].Nested.Model | Should -Be '[COMPUTER_1]'
+        $data.Processes[0].Nested.Version | Should -Be '[IP_1]'
+        (Get-Content "$folder/Diagnostics.json" -Raw | ConvertFrom-Json).System.Model | Should -Be 'ThinkPad T480'
+    }
+
+    It 'preserves driver versions while masking addresses in descriptions' -Skip:$IsMacOS {
+        Mock get-SystemDrivers -ModuleName Nitrogen {
+            @{ DriverVersion='10.0.1.2'; Version='1.2.3.4'; SrcVersion='2.3.4.5'; Description='10.0.1.2' }
+        }
+        $params.Scope = 'Drivers'
+        $driver = (Invoke-AIDiagnostics @params -Sanitize -JSonOutput | ConvertFrom-Json).Drivers[0]
+        $driver.DriverVersion | Should -Be '10.0.1.2'
+        $driver.Version | Should -Be '1.2.3.4'
+        $driver.SrcVersion | Should -Be '2.3.4.5'
+        $driver.Description | Should -Be '[IP_1]'
+    }
 }
