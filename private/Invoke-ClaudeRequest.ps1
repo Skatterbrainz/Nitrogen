@@ -47,7 +47,7 @@ function Invoke-ClaudeRequest {
 		throw "Anthropic API key is not set. Please provide it via the -ApiKey parameter or the ANTHROPIC_API_KEY environment variable."
 	}
 	# upload file first
-	if (-not (Test-Path $File)) {
+	if (-not (Test-Path -LiteralPath $File)) {
 		throw "File not found: $File"
 	}
 	Write-Verbose "Endpoint: $Endpoint"
@@ -61,7 +61,7 @@ function Invoke-ClaudeRequest {
 		Uri     = $FilesEndpoint
 		Method  = "POST"
 		Headers = $headers
-		Form    = @{ file = Get-Item -Path $File }
+		Form    = @{ file = Get-Item -LiteralPath $File }
 	}
 	$uploadResult = Invoke-RestMethod @uploadParams
 	$fileId = $uploadResult.id  # e.g. "file_011CNha8iCJcU1wXNR6q4V8w"

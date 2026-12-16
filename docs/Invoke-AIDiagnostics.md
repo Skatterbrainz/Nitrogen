@@ -15,7 +15,7 @@ Collects local system diagnostics and optionally submits them to an AI provider 
 ```powershell
 Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-CustomPrompt <String>] [-Provider <String>]
  [-Profile <String>] [-ConfigPath <String>] [-ApiKey <String>] [-MaxItems <Int32>] [-PassThru]
- [-SaveResponseData] [-JSonOutput] [<CommonParameters>]
+ [-SaveResponseData] [-JSonOutput] [-Sanitize] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -282,6 +282,30 @@ Aliases:
 Required: False
 Position: Named
 Default value: 100
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Sanitize
+
+Available in 1.7.0. Masks known usernames and computer names, common home paths, email addresses, IP addresses and recognizable credentials. Command-line fields are replaced with `[REDACTED]`. Repeated identifiers use the same alias within a run. The mapping is never written to disk.
+
+```powershell
+Invoke-AIDiagnostics -Scope System,Processes -Sanitize -PassThru
+Invoke-AIDiagnostics -Scope System,Processes -Sanitize -SubmitPrompt -Provider OpenAI -SaveResponseData
+```
+
+Filtering applies to diagnostics before saving or submission, prompt text, returned findings and saved responses. Authentication credentials used to connect to providers are unchanged. Sanitized objects reflect the serialized JSON fields rather than native collector types. Review the data before sharing. Free text, custom identifiers and unknown secret formats may remain visible.
+
+Use a JSON boolean at `defaults.sanitize` or `profiles.<name>.sanitize`. A profile overrides defaults. Explicit `-Sanitize` or `-Sanitize:$false` overrides both.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: (All)
+Aliases:
+Required: False
+Position: Named
+Default value: False unless configured
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

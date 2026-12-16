@@ -43,6 +43,9 @@ function Invoke-AIDiagnostics {
 	.PARAMETER ConfigPath
 		Specifies an explicit config.json path to merge on top of global and local configuration.
 
+	.PARAMETER Sanitize
+		Mask common identifiers and secrets before output and submission. Review results before sharing.
+
 	.PARAMETER PassThru
 		Switch to return the collected diagnostics as output.
 
@@ -94,7 +97,8 @@ function Invoke-AIDiagnostics {
 		[parameter(Mandatory=$false)][ValidateRange(1, 2147483647)][int]$MaxItems = 100,
 		[parameter(Mandatory=$false)][switch]$PassThru,
 		[parameter(Mandatory=$false)][switch]$SaveResponseData,
-		[parameter(Mandatory=$false)][switch]$JSonOutput
+		[parameter(Mandatory=$false)][switch]$JSonOutput,
+		[switch]$Sanitize
 	)
 
 	$Config = Get-NitrogenEffectiveConfig -ConfigPath $ConfigPath
@@ -111,7 +115,16 @@ function Invoke-AIDiagnostics {
 		}
 	}
 
-	if (-not (Test-Path $OutputPath)) {
+	if (-not $PSBoundParameters.ContainsKey('Sanitize')) {
+		$setting = Get-NitrogenMemberValue -InputObject $ResolvedProfile.Config -Name 'sanitize'
+		if ($null -eq $setting) { $setting = Get-NitrogenMemberValue -InputObject $Defaults -Name 'sanitize' }
+		if ($null -ne $setting) {
+			if ($setting -isnot [bool]) { throw 'sanitize must be a JSON boolean.' }
+			$Sanitize = $setting
+		}
+	}
+
+	if (-not (Test-Path -LiteralPath $OutputPath)) {
 		New-Item -Path $OutputPath -ItemType Directory | Out-Null
 	}
 	if ($Scope -eq 'All') {
@@ -161,6 +174,17 @@ function Invoke-AIDiagnostics {
 		}
 	}
 
+	if ($Sanitize) {
+		$map = @{ USER = @{}; COMPUTER = @{}; EMAIL = @{}; IP = @{} }
+		foreach ($name in $Results.System.User, [Environment]::UserName) {
+			if ($name) { $null = Get-NitrogenAlias $map USER $name }
+		}
+		foreach ($name in $Results.System.ComputerName, [Environment]::MachineName) {
+			if ($name) { $null = Get-NitrogenAlias $map COMPUTER $name }
+		}
+		$Results = Protect-NitrogenData $Results $map 5
+	}
+
 	$JsonFile = Join-Path $OutputPath "Diagnostics.json"
 
 	Write-Verbose "Saving diagnostics to $JsonFile"
@@ -171,6 +195,8 @@ function Invoke-AIDiagnostics {
 	}
 
 	if ($SubmitPrompt.IsPresent) {
+		# Native file APIs and PowerShell may have different working directories.
+		$JsonFile = (Resolve-Path -LiteralPath $JsonFile -ErrorAction Stop).ProviderPath
 		$ProviderFromProfile = Get-NitrogenMemberValue -InputObject $ResolvedProfile.Config -Name 'provider'
 		$ProviderFromDefaults = Get-NitrogenMemberValue -InputObject $Defaults -Name 'provider'
 		$ResolvedProvider = if (-not [string]::IsNullOrWhiteSpace($Provider)) { $Provider } elseif (-not [string]::IsNullOrWhiteSpace($ProviderFromProfile)) { $ProviderFromProfile } else { $ProviderFromDefaults }
@@ -186,6 +212,7 @@ function Invoke-AIDiagnostics {
 			$promptString = if ([string]::IsNullOrWhiteSpace($promptFromConfig)) { $script:DefaultPrompt } else { $promptFromConfig }
 		}
 		$ResolvedApiKey = if (-not [string]::IsNullOrWhiteSpace($ApiKey)) { $ApiKey } else { Get-NitrogenApiKey -Provider $ResolvedProvider -ProviderConfig $ProviderConfig }
+		if ($Sanitize) { $promptString = Protect-NitrogenText $promptString $map }
 		Write-Verbose "Using prompt: $promptString"
 		$ProviderResponse = $null
 		switch ($ResolvedProvider) {
@@ -302,6 +329,7 @@ function Invoke-AIDiagnostics {
 		if ($JSonOutput) {
 			$ResponseItems = @(ConvertTo-NitrogenDiagnosisJson -InputItems $ResponseItems)
 		}
+		if ($Sanitize) { $ResponseItems = Protect-NitrogenData $ResponseItems $map 10 }
 		$Results.Diagnosis += [pscustomobject]@{
 			Provider   = $ResolvedProvider
 			Generated  = (Get-Date).ToString('o')

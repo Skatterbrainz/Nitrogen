@@ -14,6 +14,20 @@ This guide covers the tagged release. The `1.7.0` branch is for development.
 
 Run Nitrogen in PowerShell 7.x (`pwsh`). Windows PowerShell 5.1 is no longer supported. The module can load on ARM64, including Apple Silicon.
 
+## Preview in 1.7.0 — optional sanitization
+
+With the development module loaded, inspect a masked report locally before deciding whether to share it.
+
+```powershell
+Invoke-AIDiagnostics -Scope Processes,Disk,System -Sanitize -JSonOutput
+```
+
+The switch masks common identifiers and credentials before writing files, returning results or sending diagnostics to a provider. It also filters prompt and response text. Each invocation uses fresh aliases such as `[USER_1]` and `[IP_1]`. The mapping stays in memory.
+
+To enable this by default, merge `"sanitize": true` into `defaults` or a profile in `config.json`. An explicit `-Sanitize` or `-Sanitize:$false` overrides the profile, which overrides defaults. The feature is off unless enabled.
+
+**Review reports before sharing.** Pattern matching can miss secrets in free text or unfamiliar formats and can mask unrelated values. Existing files and console logs are outside its scope. A subsequent invocation collects fresh data.
+
 ## 🎯 Overview
 
 This module is designed for quick, repeatable diagnostics on local machines with an AI-assisted workflow when needed:

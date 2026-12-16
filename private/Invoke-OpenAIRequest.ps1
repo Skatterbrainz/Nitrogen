@@ -39,12 +39,12 @@ function Invoke-OpenAIRequest {
 	if (-not $ApiKey) {
 		throw "OpenAI API key is not set. Provide it via -ApiKey or the OPENAI_API_KEY environment variable."
 	}
-	if (-not (Test-Path $File)) { throw "File not found: $File" }
+	if (-not (Test-Path -LiteralPath $File)) { throw "File not found: $File" }
 
 	Write-Verbose "Uploading file $File"
 	$FileResponse = Invoke-RestMethod -Uri $FilesEndpoint -Method Post `
 		-Headers @{ "Authorization" = "Bearer $ApiKey" } `
-		-Form @{ purpose = "user_data"; file = Get-Item $File }
+		-Form @{ purpose = "user_data"; file = Get-Item -LiteralPath $File }
 	if (-not $FileResponse.id) { throw "Failed to upload file to OpenAI." }
 	Write-Verbose "Uploaded file with ID $($FileResponse.id)"
 
