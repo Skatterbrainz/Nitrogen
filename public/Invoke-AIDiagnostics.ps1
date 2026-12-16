@@ -40,6 +40,9 @@ function Invoke-AIDiagnostics {
 		providers.Ollama (endpoint, model, numCtx, maxTokens, timeoutSec, keepAlive, format) in config.json.
 		No API key is required.
 
+	.PARAMETER Model
+		Overrides the selected provider's configured model for this request.
+
 	.PARAMETER Profile
 		Specifies the configuration profile to use from config.json.
 
@@ -102,7 +105,8 @@ function Invoke-AIDiagnostics {
 		[parameter(Mandatory=$false)][switch]$SaveResponseData,
 		[parameter(Mandatory=$false)][switch]$JSonOutput,
 		[switch]$Sanitize,
-		[string]$AppendPrompt
+		[string]$AppendPrompt,
+		[ValidateNotNullOrEmpty()][string]$Model
 	)
 
 	$Config = Get-NitrogenEffectiveConfig -ConfigPath $ConfigPath
@@ -221,6 +225,10 @@ function Invoke-AIDiagnostics {
 		$ResolvedApiKey = if (-not [string]::IsNullOrWhiteSpace($ApiKey)) { $ApiKey } else { Get-NitrogenApiKey -Provider $ResolvedProvider -ProviderConfig $ProviderConfig }
 		if ($Sanitize) { $promptString = Protect-NitrogenText $promptString $map }
 		Write-Verbose "Using prompt: $promptString"
+		$resolvedModel = $Model
+		if ([string]::IsNullOrWhiteSpace($Model)) {
+			$resolvedModel = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
+		}
 		$ProviderResponse = $null
 		switch ($ResolvedProvider) {
 			'OpenAI' {
@@ -233,8 +241,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
 				$filesEndpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'filesEndpoint'
 				if (-not [string]::IsNullOrWhiteSpace($filesEndpoint)) { $requestParams['FilesEndpoint'] = $filesEndpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$ProviderResponse = Invoke-OpenAIRequest @requestParams
 			}
 			'Anthropic' {
@@ -247,8 +254,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
 				$filesEndpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'filesEndpoint'
 				if (-not [string]::IsNullOrWhiteSpace($filesEndpoint)) { $requestParams['FilesEndpoint'] = $filesEndpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$apiVersion = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'apiVersion'
 				if (-not [string]::IsNullOrWhiteSpace($apiVersion)) { $requestParams['ApiVersion'] = $apiVersion }
 				$maxTokens = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'maxTokens'
@@ -265,8 +271,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
 				$deploymentId = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'deploymentId'
 				if (-not [string]::IsNullOrWhiteSpace($deploymentId)) { $requestParams['DeploymentId'] = $deploymentId }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$ProviderResponse = Invoke-AzureOpenAIRequest @requestParams
 			}
 			'Google' {
@@ -279,8 +284,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
 				$filesEndpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'filesEndpoint'
 				if (-not [string]::IsNullOrWhiteSpace($filesEndpoint)) { $requestParams['FilesEndpoint'] = $filesEndpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$ProviderResponse = Invoke-GeminiRequest @requestParams
 			}
 			'Perplexity' {
@@ -291,8 +295,7 @@ function Invoke-AIDiagnostics {
 				}
 				$endpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'endpoint'
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$ProviderResponse = Invoke-PerplexityRequest @requestParams
 			}
 			'Ollama' {
@@ -303,8 +306,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($ResolvedApiKey)) { $requestParams['ApiKey'] = $ResolvedApiKey }
 				$endpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'endpoint'
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$numCtx = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'numCtx'
 				if ($null -ne $numCtx) { $requestParams['NumCtx'] = [int]$numCtx }
 				$maxTokens = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'maxTokens'

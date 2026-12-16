@@ -124,4 +124,17 @@ Describe 'Invoke-AIDiagnostics' {
         Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Times 1 -Exactly -ParameterFilter { $Prompt -eq 'Override' }
         Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Times 1 -Exactly -ParameterFilter { $Prompt -eq "Alternate`n`nExtra" }
     }
+
+    It 'overrides a configured model for one request only' {
+        Mock Get-NitrogenEffectiveConfig -ModuleName Nitrogen {
+            @{ profiles = @{ default = @{ providers = @{ OpenAI = @{ model = 'configured' } } } } }
+        }
+        $params.SubmitPrompt = $true
+        $params.Provider = 'OpenAI'
+        $params.ApiKey = 'fixture'
+        Invoke-AIDiagnostics @params -Model 'override'
+        Invoke-AIDiagnostics @params
+        Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Exactly -Times 1 -ParameterFilter { $Model -eq 'override' }
+        Should -Invoke Invoke-OpenAIRequest -ModuleName Nitrogen -Exactly -Times 1 -ParameterFilter { $Model -eq 'configured' }
+    }
 }

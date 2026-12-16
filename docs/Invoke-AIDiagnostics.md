@@ -13,7 +13,7 @@ Collects local system diagnostics and optionally submits them to an AI provider 
 ## SYNTAX
 
 ```powershell
-Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-NewPrompt <String>] [-AppendPrompt <String>] [-Provider <String>]
+Invoke-AIDiagnostics -Scope <String[]> [-OutputPath <String>] [-SubmitPrompt] [-NewPrompt <String>] [-AppendPrompt <String>] [-Provider <String>] [-Model <String>]
  [-Profile <String>] [-ConfigPath <String>] [-ApiKey <String>] [-MaxItems <Int32>] [-PassThru]
  [-SaveResponseData] [-JSonOutput] [-Sanitize] [<CommonParameters>]
 ```
@@ -226,6 +226,25 @@ Accepted values: OpenAI, Anthropic, AzureOpenAI, Google, Perplexity, Ollama
 Required: False
 Position: Named
 Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Model
+
+In 1.7.0, overrides the provider model for one submission without changing configuration. Use a model ID supported by your provider. The profile model takes precedence over the provider default. OpenAI defaults to `gpt-6.2-sol`.
+
+```powershell
+Invoke-AIDiagnostics -Scope System -SubmitPrompt -Provider OpenAI -Model gpt-6.2-sol -PassThru
+```
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+Required: False
+Position: Named
+Default value: Configured model or provider default
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

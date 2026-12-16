@@ -14,6 +14,16 @@ This guide covers the tagged release. The `1.7.0` branch is for development.
 
 Run Nitrogen in PowerShell 7.x (`pwsh`). Windows PowerShell 5.1 is no longer supported. The module can load on ARM64, including Apple Silicon.
 
+## Model selection in 1.7.0
+
+Use `-Model` with any provider to override its profile for one request. Without an override, Nitrogen uses the configured model, then the provider default.
+
+```powershell
+Invoke-AIDiagnostics -Scope Disk -SubmitPrompt -Provider OpenAI -Model gpt-6.2-sol -PassThru
+```
+
+The OpenAI default and new starter configurations use `gpt-6.2-sol`. If an existing profile specifies `gpt-5`, update `profiles.<name>.providers.OpenAI.model` or pass `-Model`. See [OpenAI API retirements](https://developers.openai.com/api/docs/deprecations).
+
 ## Prompt options in 1.7.0
 
 Use `-AppendPrompt` to extend the configured profile prompt or the built-in default. Use `-NewPrompt` to replace it for one request. The previous `-CustomPrompt` name remains an alias.
@@ -189,7 +199,7 @@ Example config:
         "OpenAI": {
           "endpoint": "https://api.openai.com/v1/responses",
           "filesEndpoint": "https://api.openai.com/v1/files",
-          "model": "gpt-5",
+          "model": "gpt-6.2-sol",
           "apiKeyRef": "nitrogen/default/openai/api_key"
         }
       }

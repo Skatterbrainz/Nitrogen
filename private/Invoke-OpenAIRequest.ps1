@@ -16,7 +16,7 @@ function Invoke-OpenAIRequest {
 	.PARAMETER ApiKey
 		The OpenAI API key. If not provided, the OPENAI_API_KEY environment variable will be used.
 	.PARAMETER Model
-		The model to use for the request. Defaults to "gpt-5".
+		The model to use for the request. Defaults to "gpt-6.2-sol".
 	.EXAMPLE
 		Invoke-OpenAIRequest -Prompt "Analyze this file" -File "data.txt"
 		# This example demonstrates how to call the function with a prompt and a file.
@@ -31,7 +31,7 @@ function Invoke-OpenAIRequest {
 		[Parameter(Mandatory=$false)][string]$Endpoint = "https://api.openai.com/v1/responses",
 		[Parameter(Mandatory=$false)][string]$FilesEndpoint = "https://api.openai.com/v1/files",
 		[Parameter(Mandatory=$false)][string]$ApiKey,
-		[Parameter(Mandatory=$false)][string]$Model = "gpt-5"
+		[Parameter(Mandatory=$false)][string]$Model = "gpt-6.2-sol"
 	)
 	Write-Verbose "Invoking OpenAI request with model $Model"
 
