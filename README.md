@@ -356,3 +356,18 @@ To run only the synthetic regression tests or only the live collectors, use the 
 Invoke-Pester -Path ./tests -ExcludeTag Integration
 Invoke-Pester -Path ./tests -Tag Integration
 ```
+
+### Live osquery tests
+
+GitHub Actions stages a checksum-verified osquery 5.24.1 shell and installs the osquery PowerShell module 2.2.1 on Ubuntu, Windows and macOS. The tests exercise the module, the direct executable fallback, CPU enrichment, software inventory and network interfaces. They do not require Docker or a running osquery daemon.
+
+Local runs skip these tests by default. With the same module version installed and `osqueryi` on PATH, run them from the repository root with Pester 5.
+
+```powershell
+$env:NITROGEN_LIVE_OSQUERY = '1'
+try {
+    Invoke-Pester ./tests -Tag LiveOsQuery -Output Detailed
+} finally {
+    Remove-Item Env:NITROGEN_LIVE_OSQUERY
+}
+```

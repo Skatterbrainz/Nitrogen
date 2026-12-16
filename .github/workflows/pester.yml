@@ -21,7 +21,15 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Run regression tests with PowerShell 7
+      - name: Stage verified osqueryi and install the osquery PowerShell module
+        shell: pwsh
+        run: |
+          ./.github/scripts/Install-TestOsQuery.ps1
+          Install-Module osquery -RequiredVersion 2.2.1 -Repository PSGallery -Scope CurrentUser -Force
+
+      - name: Run Pester including live osquery inventory
+        env:
+          NITROGEN_LIVE_OSQUERY: '1'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
