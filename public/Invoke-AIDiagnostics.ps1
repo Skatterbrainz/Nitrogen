@@ -109,6 +109,10 @@ function Invoke-AIDiagnostics {
 		[parameter(Mandatory=$false)][switch]$JSonOutput,
 		[switch]$Sanitize,
 		[string]$AppendPrompt,
+		[ArgumentCompleter({
+			param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
+			Get-NitrogenModelCompletions -WordToComplete $wordToComplete -FakeBoundParameters $fakeBoundParameters
+		})]
 		[ValidateNotNullOrEmpty()][string]$Model,
 		[switch]$UseOsQuery
 	)
