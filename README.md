@@ -8,6 +8,72 @@ PowerShell module for collecting local diagnostics and optionally sending them t
 
 Nitrogen collects targeted system telemetry (event logs, services, processes, disk, memory, and system details), saves the results to JSON, and can submit a prompt to supported AI APIs for troubleshooting guidance.
 
+## Using [v1.6.0](https://github.com/Skatterbrainz/Nitrogen/tree/v1.6.0)
+
+This guide covers the tagged release. The `1.7.0` branch is for development.
+
+Run Nitrogen in PowerShell 7.x (`pwsh`). Windows PowerShell 5.1 is no longer supported. The module can load on ARM64, including Apple Silicon.
+
+## Optional osquery inventory in 1.7.0
+
+Install the osquery executable and ensure `osqueryi` is on PATH. The PowerShell module is optional. Nitrogen uses its query command if it supports both `-Limit` and `-TimeoutSec`. Otherwise it calls the executable directly. No daemon or automatic installation is required.
+
+```powershell
+Invoke-AIDiagnostics -Scope System,Memory -UseOsQuery -PassThru
+Invoke-AIDiagnostics -Scope Software,Network,Containers -UseOsQuery -MaxItems 10 -Sanitize -JSonOutput
+```
+
+`-Scope All` does not implicitly collect software, interfaces or containers. Name these scopes explicitly, for example `-Scope All,Software`. Review results before sharing because software, network and container names can identify your environment. See [collector coverage](docs/Invoke-AIDiagnostics.md#-useosquery).
+
+## Missing dependencies in 1.7.0
+
+Nitrogen checks tools as each requested scope runs. If a required command is missing or a native tool exits unsuccessfully, a warning identifies the affected scope. The report omits that scope and collection continues. A partial report can still be submitted. If all scopes are unavailable, Nitrogen writes an empty JSON object and skips provider submission.
+
+| Linux scope | Dependency and fallback |
+|---|---|
+| EventLog | `journalctl` with access to the system journal |
+| Services | `systemctl` with a running systemd service manager |
+| Drivers | `lsmod` for module names. Without `modinfo`, version fields remain empty. |
+| Memory | `Get-MemoryInfo` or `/proc/meminfo` |
+| System | Basic details remain available without `hostnamectl`, `uptime` or `/etc/os-release`. |
+
+Use `-WarningAction Stop` to stop on warnings when a partial report would be unsuitable. Configuration, credential and output errors still surface.
+
+## Model selection in 1.7.0
+
+Use `-Model` with any provider to override its profile for one request. Without an override, Nitrogen uses the configured model, then the provider default.
+
+```powershell
+Invoke-AIDiagnostics -Scope Disk -SubmitPrompt -Provider OpenAI -Model gpt-6.2-sol -PassThru
+```
+
+The OpenAI default and new starter configurations use `gpt-6.2-sol`. If an existing profile specifies `gpt-5`, update `profiles.<name>.providers.OpenAI.model` or pass `-Model`. See [OpenAI API retirements](https://developers.openai.com/api/docs/deprecations).
+
+## Prompt options in 1.7.0
+
+Use `-AppendPrompt` to extend the configured profile prompt or the built-in default. Use `-NewPrompt` to replace it for one request. The previous `-CustomPrompt` name remains an alias.
+
+```powershell
+Invoke-AIDiagnostics -Scope Disk -SubmitPrompt -Provider OpenAI -AppendPrompt "Also, flag volumes below 10% free space."
+Invoke-AIDiagnostics -Scope Disk -SubmitPrompt -Provider OpenAI -NewPrompt "Summarize disk usage in one paragraph."
+```
+
+If you supply both, Nitrogen appends the extra instructions to the replacement after a blank line and sends one prompt.
+
+## Preview in 1.7.0 — optional sanitization
+
+With the development module loaded, inspect a masked report locally before deciding whether to share it.
+
+```powershell
+Invoke-AIDiagnostics -Scope Processes,Disk,System -Sanitize -JSonOutput
+```
+
+The switch masks common identifiers and credentials before writing files, returning results or sending diagnostics to a provider. It also filters prompt and response text. Each invocation uses fresh aliases such as `[USER_1]` and `[IP_1]`. The mapping stays in memory.
+
+To enable this by default, merge `"sanitize": true` into `defaults` or a profile in `config.json`. An explicit `-Sanitize` or `-Sanitize:$false` overrides the profile, which overrides defaults. The feature is off unless enabled.
+
+**Review reports before sharing.** Pattern matching can miss secrets in free text or unfamiliar formats and can mask unrelated values. Existing files and console logs are outside its scope. A subsequent invocation collects fresh data.
+
 ## 🎯 Overview
 
 This module is designed for quick, repeatable diagnostics on local machines with an AI-assisted workflow when needed:
@@ -31,10 +97,10 @@ Registry requires Windows. On macOS, EventLog, Services, and Drivers are skipped
 
 - PowerShell 7.x on Windows, Linux, or macOS
 - Network connectivity for AI provider calls (`-SubmitPrompt`)
-- API keys via one of:
-  - Environment variables, or
+- For providers requiring authentication, supply an API key through:
+  - The `-ApiKey` parameter, an environment variable, or
   - SecretManagement (`Get-Secret`) with `apiKeyRef` in config
-- Optional on Linux: [`linuxtools`](https://github.com/Skatterbrainz/LinuxTools) module for richer Linux-specific diagnostics
+- Optional on Linux: [`linuxtools`](https://github.com/Skatterbrainz/LinuxTools) module for memory diagnostics. Nitrogen reads `/proc/meminfo` when `Get-MemoryInfo` is unavailable.
 - Optional for secure secret references: `Microsoft.PowerShell.SecretManagement` and a registered vault (such as SecretStore)
 - Time. We all need more time.
 - Coffee. Yeah, probably need some coffee too (or tea, or energy drinks, if that's your thing)
@@ -42,6 +108,8 @@ Registry requires Windows. On macOS, EventLog, Services, and Drivers are skipped
 ## Installation
 
 ### From PowerShell Gallery
+
+These commands install the latest published version. For the exact v1.6.0 source, use the GitHub instructions below.
 
 PowerShell 7 with PSResourceGet
    ```powershell
@@ -54,13 +122,13 @@ Alternatively, with PowerShellGet
 
 ### From GitHub
 
-2. **Clone the repository**
+1. **Clone the v1.6.0 release**
    ```bash
-   git clone https://github.com/Skatterbrainz/Nitrogen.git
+   git clone --branch v1.6.0 --single-branch https://github.com/Skatterbrainz/Nitrogen.git
    cd Nitrogen
    ```
 
-3. **Import the module**
+2. **Import the module**
    ```powershell
    Import-Module ./Nitrogen.psd1
    ```
@@ -70,7 +138,7 @@ Alternatively, with PowerShellGet
 Import the module and run targeted diagnostics:
 
 ```powershell
-# Import module
+# For a Gallery installation only
 Import-Module Nitrogen
 
 # View command help
@@ -85,32 +153,38 @@ Get-NitrogenConfig
 # Update prompt text in global config
 Set-NitrogenPrompt -Key diagnostics.default -Prompt "Return only valid JSON findings with severity, category, recommendation, and documentation URL."
 
-# Collect event log and services diagnostics to default path
+# Collect event logs and services on Windows or Linux
 Invoke-AIDiagnostics -Scope EventLog,Services
 
 # Return diagnostics as objects
 Invoke-AIDiagnostics -Scope Processes,Disk,Memory,System -PassThru
 
 # Return diagnostics as JSON text
-Invoke-AIDiagnostics -Scope EventLog,Services -JSonOutput
+Invoke-AIDiagnostics -Scope Processes,Disk -JSonOutput
 
 # Submit diagnostics to OpenAI
-Invoke-AIDiagnostics -Scope EventLog,Services,System -SubmitPrompt -Provider OpenAI
+Invoke-AIDiagnostics -Scope Processes,System -SubmitPrompt -Provider OpenAI
 
 # Save provider response to Diagnosis.json in the same output path as Diagnostics.json
-Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Provider OpenAI -SaveResponseData
+Invoke-AIDiagnostics -Scope Processes,Disk -SubmitPrompt -Provider OpenAI -SaveResponseData
 
 # Use profile and config file
-Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Profile default
+Invoke-AIDiagnostics -Scope Processes,Disk -SubmitPrompt -Profile default
 
 # Include AI response in PassThru output under "Diagnosis"
-Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Provider OpenAI -PassThru
+Invoke-AIDiagnostics -Scope Processes,Disk -SubmitPrompt -Provider OpenAI -PassThru
 
 # Include AI response and return full payload as JSON
 # (Diagnosis.Collection is normalized to JSON objects when possible;
 # non-JSON provider output is preserved as {"rawText":"..."})
-Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Provider OpenAI -JSonOutput
+Invoke-AIDiagnostics -Scope Processes,Disk -SubmitPrompt -Provider OpenAI -JSonOutput
 ```
+
+### Output in v1.6.0
+
+`-JSonOutput` works on its own. Without either output switch, the command writes the file and returns no pipeline data. `Processes`, `Disk`, `Services`, `EventLog`, `Drivers` and `Diagnosis.Collection` remain arrays even for zero or one record. Use a positive `-MaxItems` value to limit collection.
+
+Review [Invoke-AIDiagnostics help](docs/Invoke-AIDiagnostics.md) before submitting data. Reports can include usernames, process details and event messages. A failed diagnostics write stops submission.
 
 ### Default output path behavior
 
@@ -127,9 +201,10 @@ Nitrogen supports layered JSON configuration for non-secret settings:
 Precedence (highest to lowest):
 
 1. Command parameters
-2. Project config (`./.nitrogen/config.json`)
-3. Global config (`~/.nitrogen/config.json`)
-4. Built-in defaults
+2. Explicit `-ConfigPath` overlay for `Invoke-AIDiagnostics`
+3. Project config (`./.nitrogen/config.json`)
+4. Global config (`~/.nitrogen/config.json`)
+5. Built-in defaults
 
 Example config:
 
@@ -149,7 +224,7 @@ Example config:
         "OpenAI": {
           "endpoint": "https://api.openai.com/v1/responses",
           "filesEndpoint": "https://api.openai.com/v1/files",
-          "model": "gpt-5",
+          "model": "gpt-6.2-sol",
           "apiKeyRef": "nitrogen/default/openai/api_key"
         }
       }
@@ -203,7 +278,7 @@ Set-NitrogenPrompt -Scope Local -Key diagnostics.brief -Prompt "Return only vali
 
 ## 🏠 On-Premises Models (Ollama)
 
-Nitrogen can submit diagnostics to a local or on-premises [Ollama](https://ollama.com) server instead of a paid cloud API. Diagnostics data never leaves your network.
+Nitrogen can submit diagnostics to a local or on-premises [Ollama](https://ollama.com) server instead of a paid cloud API. Verify the endpoint and model before submitting sensitive data.
 
 1. Install Ollama on a host (a GPU helps) and pull a model: `ollama pull llama3.1:8b`
 2. To serve other machines, set `OLLAMA_HOST=0.0.0.0:11434` on the Ollama host. By default it listens on localhost only.
@@ -223,7 +298,7 @@ Nitrogen can submit diagnostics to a local or on-premises [Ollama](https://ollam
 
 ```powershell
 Get-OllamaModels -Endpoint "http://ollama01.contoso.local:11434"
-Invoke-AIDiagnostics -Scope EventLog,Services -SubmitPrompt -Provider Ollama -PassThru
+Invoke-AIDiagnostics -Scope Processes,Disk -SubmitPrompt -Provider Ollama -PassThru
 ```
 
 Notes:
@@ -280,4 +355,19 @@ To run only the synthetic regression tests or only the live collectors, use the 
 ```powershell
 Invoke-Pester -Path ./tests -ExcludeTag Integration
 Invoke-Pester -Path ./tests -Tag Integration
+```
+
+### Live osquery tests
+
+GitHub Actions stages a checksum-verified osquery 5.24.1 shell and installs the osquery PowerShell module 2.2.1 on Ubuntu, Windows and macOS. The tests exercise the module, the direct executable fallback, CPU enrichment, software inventory and network interfaces. They do not require Docker or a running osquery daemon.
+
+Local runs skip these tests by default. With the same module version installed and `osqueryi` on PATH, run them from the repository root with Pester 5.
+
+```powershell
+$env:NITROGEN_LIVE_OSQUERY = '1'
+try {
+    Invoke-Pester ./tests -Tag LiveOsQuery -Output Detailed
+} finally {
+    Remove-Item Env:NITROGEN_LIVE_OSQUERY
+}
 ```

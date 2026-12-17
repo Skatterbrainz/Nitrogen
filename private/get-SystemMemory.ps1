@@ -5,10 +5,13 @@ function get-SystemMemory {
 	if ($IsMacOS) {
 		[pscustomobject]@{
 			TimeStamp = Get-Date
-			TotalBytes = [long](sysctl -n hw.memsize)
+			TotalBytes = [long](Invoke-NitrogenCollectorTool sysctl @('-n','hw.memsize'))
 		}
 	} elseif ($IsLinux) {
 		if (-not (Get-Command Get-MemoryInfo -ErrorAction SilentlyContinue)) {
+			if (!(Test-Path -LiteralPath /proc/meminfo -PathType Leaf)) {
+				throw [System.IO.FileNotFoundException]::new('Memory data unavailable', '/proc/meminfo')
+			}
 			$memory = [ordered]@{ TimeStamp = Get-Date }
 			foreach ($line in Get-Content /proc/meminfo) {
 				if ($line -match '^(MemTotal|MemFree):\s+(.+)$') {

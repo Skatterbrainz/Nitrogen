@@ -41,7 +41,7 @@ function Invoke-GeminiRequest {
 		throw "Google Gemini API key is not set. Please provide it via the -ApiKey parameter or the GEMINI_API_KEY environment variable."
 	}
 	# upload file first
-	if (-not (Test-Path $File)) {
+	if (-not (Test-Path -LiteralPath $File)) {
 		throw "File not found: $File"
 	}
 	Write-Verbose "Uploading file $File"

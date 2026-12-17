@@ -4,7 +4,8 @@ function get-SystemServices {
 	)
 	if ($IsMacOS) { return }
 	if ($IsLinux) {
-		Invoke-Expression "systemctl list-units --type=service --no-pager --legend=false --output=json" | ConvertFrom-Json | Select-Object -First $MaxItems
+		$rows = Invoke-NitrogenCollectorTool systemctl @('list-units','--type=service','--no-pager','--legend=false','--output=json')
+		($rows -join [Environment]::NewLine) | ConvertFrom-Json | Select-Object -First $MaxItems
 	} else {
 		Get-Service |
 			Sort-Object Name |

@@ -70,13 +70,13 @@ function Invoke-OllamaRequest {
 	)
 	Write-Verbose "Invoking Ollama request with model $Model"
 	if (-not $ApiKey) { $ApiKey = $env:OLLAMA_API_KEY }
-	if (-not (Test-Path $File)) { throw "File not found: $File" }
+	if (-not (Test-Path -LiteralPath $File)) { throw "File not found: $File" }
 
 	$baseUri = Resolve-OllamaBaseUri -Endpoint $Endpoint
 	$chatUri = "$baseUri/api/chat"
 	Write-Verbose "Chat endpoint: $chatUri"
 
-	$data = Get-Content -Path $File -Raw -ErrorAction Stop
+	$data = Get-Content -LiteralPath $File -Raw -ErrorAction Stop
 	$estimatedTokens = [math]::Ceiling($data.Length / 4)
 	if ($estimatedTokens -gt ($NumCtx * 0.8)) {
 		$sizeWarning = "Diagnostics data is roughly $estimatedTokens tokens, which is close to or above the context window ($NumCtx). " +

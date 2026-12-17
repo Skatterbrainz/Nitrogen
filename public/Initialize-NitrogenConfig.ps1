@@ -72,7 +72,7 @@ function Initialize-NitrogenConfig {
 		OpenAI = @{
 			endpoint      = 'https://api.openai.com/v1/responses'
 			filesEndpoint = 'https://api.openai.com/v1/files'
-			model         = 'gpt-5'
+			model         = 'gpt-6.2-sol'
 			apiKeyRef     = "nitrogen/$ProfileName/openai/api_key"
 		}
 		Anthropic = @{

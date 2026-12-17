@@ -5,21 +5,30 @@ function get-SystemSummary {
 			ComputerName = [Environment]::MachineName
 			User = [Environment]::UserName
 			Uptime = Get-Uptime
-			OSVersion = sw_vers -productVersion
+			OSVersion = Invoke-NitrogenCollectorTool sw_vers @('-productVersion')
 			Manufacturer = 'Apple'
-			Model = sysctl -n hw.model
-			KernelVersion = uname -r
+			Model = Invoke-NitrogenCollectorTool sysctl @('-n','hw.model')
+			KernelVersion = Invoke-NitrogenCollectorTool uname @('-r')
 		}
 	} elseif ($IsLinux) {
+		$osName = if (Test-Path -LiteralPath /etc/os-release) {
+			Get-Content /etc/os-release | Where-Object { $_ -like 'PRETTY_NAME=*' } |
+				ForEach-Object { ($_ -replace '^PRETTY_NAME=', '').Trim('"') }
+		}
+		if (!$osName) { $osName = [System.Runtime.InteropServices.RuntimeInformation]::OSDescription }
+		$uptimeText = Invoke-NitrogenCollectorTool uptime @('--pretty') -Optional
+		if (!$uptimeText) { $uptimeText = (Get-Uptime).ToString() }
+		$hostInfo = Invoke-NitrogenCollectorTool hostnamectl -Optional
+		if (!$hostInfo) { Write-Warning 'System: hostnamectl unavailable or inactive. Hardware details may be missing.' }
 		$result = @{
-			ComputerName  = $(hostname)
-			User          = $env:USER
-			Uptime        = $(uptime --pretty)
-			OSVersion     = (Get-Content '/etc/os-release' | Where-Object { $_ -like 'PRETTY_NAME=*' } | ForEach-Object { $_ -replace 'PRETTY_NAME="', '' -replace '"', '' })
-			Manufacturer  = (hostnamectl | Where-Object { $_.Trim() -like 'Hardware Vendor*' } | ForEach-Object { $_.Trim() -replace 'Hardware Vendor: ', '' })
-			Model         = (hostnamectl | Where-Object { $_.Trim() -like 'Hardware Model*' } | ForEach-Object { $_.Trim() -replace 'Hardware Model: ', '' })
-			BIOSVersion   = (hostnamectl | Where-Object { $_.Trim() -like 'Firmware Version*' } | ForEach-Object { $_.Trim() -replace 'Firmware Version: ', '' })
-			KernelVersion = (hostnamectl | Where-Object { $_.Trim() -like 'Kernel*' } | ForEach-Object { $_.Trim() -replace 'Kernel: ', '' })
+			ComputerName  = [Environment]::MachineName
+			User          = [Environment]::UserName
+			Uptime        = $uptimeText
+			OSVersion     = $osName
+			Manufacturer  = ($hostInfo | Where-Object { $_ -and $_.Trim() -like 'Hardware Vendor*' } | ForEach-Object { $_.Trim() -replace 'Hardware Vendor: ', '' })
+			Model         = ($hostInfo | Where-Object { $_ -and $_.Trim() -like 'Hardware Model*' } | ForEach-Object { $_.Trim() -replace 'Hardware Model: ', '' })
+			BIOSVersion   = ($hostInfo | Where-Object { $_ -and $_.Trim() -like 'Firmware Version*' } | ForEach-Object { $_.Trim() -replace 'Firmware Version: ', '' })
+			KernelVersion = [Environment]::OSVersion.VersionString
 		}
 	} else {
 		$result = @{

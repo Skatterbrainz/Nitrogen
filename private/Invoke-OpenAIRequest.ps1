@@ -16,7 +16,7 @@ function Invoke-OpenAIRequest {
 	.PARAMETER ApiKey
 		The OpenAI API key. If not provided, the OPENAI_API_KEY environment variable will be used.
 	.PARAMETER Model
-		The model to use for the request. Defaults to "gpt-5".
+		The model to use for the request. Defaults to "gpt-6.2-sol".
 	.EXAMPLE
 		Invoke-OpenAIRequest -Prompt "Analyze this file" -File "data.txt"
 		# This example demonstrates how to call the function with a prompt and a file.
@@ -31,7 +31,7 @@ function Invoke-OpenAIRequest {
 		[Parameter(Mandatory=$false)][string]$Endpoint = "https://api.openai.com/v1/responses",
 		[Parameter(Mandatory=$false)][string]$FilesEndpoint = "https://api.openai.com/v1/files",
 		[Parameter(Mandatory=$false)][string]$ApiKey,
-		[Parameter(Mandatory=$false)][string]$Model = "gpt-5"
+		[Parameter(Mandatory=$false)][string]$Model = "gpt-6.2-sol"
 	)
 	Write-Verbose "Invoking OpenAI request with model $Model"
 
@@ -39,12 +39,12 @@ function Invoke-OpenAIRequest {
 	if (-not $ApiKey) {
 		throw "OpenAI API key is not set. Provide it via -ApiKey or the OPENAI_API_KEY environment variable."
 	}
-	if (-not (Test-Path $File)) { throw "File not found: $File" }
+	if (-not (Test-Path -LiteralPath $File)) { throw "File not found: $File" }
 
 	Write-Verbose "Uploading file $File"
 	$FileResponse = Invoke-RestMethod -Uri $FilesEndpoint -Method Post `
 		-Headers @{ "Authorization" = "Bearer $ApiKey" } `
-		-Form @{ purpose = "user_data"; file = Get-Item $File }
+		-Form @{ purpose = "user_data"; file = Get-Item -LiteralPath $File }
 	if (-not $FileResponse.id) { throw "Failed to upload file to OpenAI." }
 	Write-Verbose "Uploaded file with ID $($FileResponse.id)"
 

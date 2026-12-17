@@ -117,13 +117,13 @@ Accept wildcard characters: False
 
 Default provider to assign in generated defaults and profile settings.
 
-Accepted values: `OpenAI`, `Anthropic`, `AzureOpenAI`, `Google`, `Perplexity`
+Accepted values: `OpenAI`, `Anthropic`, `AzureOpenAI`, `Google`, `Perplexity`, `Ollama`
 
 ```yaml
 Type: String
 Parameter Sets: (All)
 Aliases:
-Accepted values: OpenAI, Anthropic, AzureOpenAI, Google, Perplexity
+Accepted values: OpenAI, Anthropic, AzureOpenAI, Google, Perplexity, Ollama
 
 Required: False
 Position: 3
@@ -166,7 +166,7 @@ Accept wildcard characters: False
 
 ### -MaxItems
 
-Default max item limit written to config defaults and the generated profile.
+Sets the item limit in both defaults and the generated profile. Accepts 1 through 5000.
 
 ```yaml
 Type: Int32

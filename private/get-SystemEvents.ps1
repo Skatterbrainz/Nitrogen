@@ -5,9 +5,10 @@ function get-SystemEvents {
 	$result = @()
 	if ($IsMacOS) { return }
 	if ($IsLinux) {
-		$cmdstring = "journalctl --reverse --lines=$MaxItems --no-pager --output-fields=MESSAGE,PRIORITY,_CMDLINE,_EXE,SYSLOG_IDENTIFIER --output=json"
-		Write-Verbose "command: $cmdstring"
-		$rows = Invoke-Expression $cmdstring
+		$rows = Invoke-NitrogenCollectorTool journalctl @(
+			'--reverse', "--lines=$MaxItems", '--no-pager',
+			'--output-fields=MESSAGE,PRIORITY,_CMDLINE,_EXE,SYSLOG_IDENTIFIER', '--output=json'
+		)
 		foreach ($row in $rows) {
 			$result += $row | ConvertFrom-Json | Select-Object @{l='TimeStamp';e={ConvertFrom-UNIXTime $_.'__REALTIME_TIMESTAMP'}},PRIORITY,_CMDLINE,_EXE,SYSLOG_IDENTIFIER,MESSAGE
 		}

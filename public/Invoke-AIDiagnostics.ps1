@@ -7,7 +7,7 @@ function Invoke-AIDiagnostics {
 		This function collects various system diagnostics based on the specified scope and optionally submits the data to an AI provider for analysis.
 
 	.PARAMETER Scope
-		Specifies the diagnostic areas to collect. Valid values are EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers and All.
+		Specifies the diagnostic areas to collect. Valid values are EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers, Software, Network, Containers and All.
 
 	.PARAMETER OutputPath
 		Specifies the path to save the diagnostic results. Defaults to $HOME/Documents/Nitrogen.
@@ -27,21 +27,33 @@ function Invoke-AIDiagnostics {
 	.PARAMETER SubmitPrompt
 		Switch to submit the collected diagnostics to the AI provider.
 
-	.PARAMETER CustomPrompt
-		Specifies a custom prompt to submit to the AI provider.
+	.PARAMETER NewPrompt
+		Replaces the prompt for this submission. CustomPrompt remains an alias.
+
+	.PARAMETER AppendPrompt
+		Adds instructions after a blank line to the selected prompt, including a NewPrompt override.
 
 	.PARAMETER Provider
-		Specifies the AI provider to use. Valid values are EventLog, Services, Processes, Registry, Disk, Memory, System, Drivers and All.
+		Specifies the AI provider to use. Valid values are OpenAI, Anthropic, AzureOpenAI, Google, Perplexity and Ollama.
 
 		'Ollama' submits to an on-premises Ollama server. Set the server address and model under
 		providers.Ollama (endpoint, model, numCtx, maxTokens, timeoutSec, keepAlive, format) in config.json.
 		No API key is required.
+
+	.PARAMETER Model
+		Overrides the selected provider's configured model for this request.
 
 	.PARAMETER Profile
 		Specifies the configuration profile to use from config.json.
 
 	.PARAMETER ConfigPath
 		Specifies an explicit config.json path to merge on top of global and local configuration.
+
+	.PARAMETER UseOsQuery
+		Enrich native results with local osqueryi. Request Software, Network and Containers explicitly.
+
+	.PARAMETER Sanitize
+		Mask common identifiers and secrets before output and submission. Review results before sharing.
 
 	.PARAMETER PassThru
 		Switch to return the collected diagnostics as output.
@@ -83,10 +95,10 @@ function Invoke-AIDiagnostics {
 	[CmdletBinding()]
     [Alias('Invoke-AIDeviceDiagnostics')]
 	param (
-		[parameter(Mandatory=$true)][ValidateSet('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers','All')][string[]]$Scope,
+		[parameter(Mandatory=$true)][ValidateSet('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers','Software','Network','Containers','All')][string[]]$Scope,
 		[parameter(Mandatory=$false)][string]$OutputPath = (Join-Path $HOME 'Documents/Nitrogen'),
 		[parameter(Mandatory=$false)][switch]$SubmitPrompt,
-		[parameter(Mandatory=$false)][string]$CustomPrompt,
+		[parameter(Mandatory=$false)][Alias('CustomPrompt')][string]$NewPrompt,
 		[parameter(Mandatory=$false)][ValidateSet('OpenAI','Anthropic','AzureOpenAI','Google','Perplexity','Ollama')][string]$Provider,
 		[parameter(Mandatory=$false)][string]$Profile,
 		[parameter(Mandatory=$false)][string]$ConfigPath,
@@ -94,7 +106,11 @@ function Invoke-AIDiagnostics {
 		[parameter(Mandatory=$false)][ValidateRange(1, 2147483647)][int]$MaxItems = 100,
 		[parameter(Mandatory=$false)][switch]$PassThru,
 		[parameter(Mandatory=$false)][switch]$SaveResponseData,
-		[parameter(Mandatory=$false)][switch]$JSonOutput
+		[parameter(Mandatory=$false)][switch]$JSonOutput,
+		[switch]$Sanitize,
+		[string]$AppendPrompt,
+		[ValidateNotNullOrEmpty()][string]$Model,
+		[switch]$UseOsQuery
 	)
 
 	$Config = Get-NitrogenEffectiveConfig -ConfigPath $ConfigPath
@@ -111,11 +127,33 @@ function Invoke-AIDiagnostics {
 		}
 	}
 
-	if (-not (Test-Path $OutputPath)) {
+	if (-not $PSBoundParameters.ContainsKey('Sanitize')) {
+		$setting = Get-NitrogenMemberValue -InputObject $ResolvedProfile.Config -Name 'sanitize'
+		if ($null -eq $setting) { $setting = Get-NitrogenMemberValue -InputObject $Defaults -Name 'sanitize' }
+		if ($null -ne $setting) {
+			if ($setting -isnot [bool]) { throw 'sanitize must be a JSON boolean.' }
+			$Sanitize = $setting
+		}
+	}
+
+	if (-not $PSBoundParameters.ContainsKey('UseOsQuery')) {
+		$setting = Get-NitrogenMemberValue -InputObject $ResolvedProfile.Config -Name 'useOsQuery'
+		if ($null -eq $setting) { $setting = Get-NitrogenMemberValue -InputObject $Defaults -Name 'useOsQuery' }
+		if ($null -ne $setting) {
+			if ($setting -isnot [bool]) { throw 'useOsQuery must be a JSON boolean.' }
+			$UseOsQuery = $setting
+		}
+	}
+
+	if (-not (Test-Path -LiteralPath $OutputPath)) {
 		New-Item -Path $OutputPath -ItemType Directory | Out-Null
 	}
-	if ($Scope -eq 'All') {
-		$Scope = @('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers')
+	$inventory = @($Scope | Where-Object { $_ -in 'Software','Network','Containers' })
+	if ($inventory.Count -and !$UseOsQuery) {
+		Write-Warning 'Software, Network and Containers require -UseOsQuery. Skipping optional inventory.'
+	}
+	if ($Scope -contains 'All') {
+		$Scope = @('EventLog','Services','Processes','Registry','Disk','Memory','System','Drivers') + $inventory
 	}
 	Write-Verbose "Diagnostic scopes: $($Scope -join ', ')"
 
@@ -124,41 +162,67 @@ function Invoke-AIDiagnostics {
 	foreach ($Item in $Scope) {
 		Write-Verbose "Processing diagnostic scope: $Item"
 		if ($IsMacOS -and $Item -in 'EventLog','Services','Drivers') {
+			if ($UseOsQuery -and $Item -ne 'EventLog') { continue }
 			Write-Warning "$Item diagnostics are unavailable on macOS."
 			continue
 		}
-		switch ($Item) {
-			'EventLog' {
-                Write-Verbose "Collecting EventLog diagnostics for $Item"
-                $Results.EventLog = @(get-SystemEvents -MaxItems $MaxItems)
-			}
-			'Services' {
-				$Results.Services = @(get-SystemServices -MaxItems $MaxItems)
-			}
-			'Processes' {
-				$Results.Processes = @(get-SystemProcesses -MaxItems $MaxItems)
-			}
-			'Registry' {
-				if (-not $IsWindows) {
-					Write-Warning "Registry information is only available on Windows."
-					continue
-				} else {
-					$Results.Registry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+		try {
+			switch ($Item) {
+				'EventLog' {
+					Write-Verbose "Collecting EventLog diagnostics for $Item"
+					$Results.EventLog = @(get-SystemEvents -MaxItems $MaxItems)
+				}
+				'Services' {
+					$Results.Services = @(get-SystemServices -MaxItems $MaxItems)
+				}
+				'Processes' {
+					$Results.Processes = @(get-SystemProcesses -MaxItems $MaxItems)
+				}
+				'Registry' {
+					if (-not $IsWindows) {
+						Write-Warning "Registry information is only available on Windows."
+						continue
+					} else {
+						$Results.Registry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+					}
+				}
+				'Disk' {
+					$Results.Disk = @(Get-SystemDisks -MaxItems $MaxItems)
+				}
+				'Memory' {
+					$Results.Memory = get-SystemMemory -MaxItems $MaxItems
+				}
+				'System' {
+					$Results.System = get-SystemSummary
+				}
+				'Drivers' {
+					$Results.Drivers = @(Get-SystemDrivers -MaxItems $MaxItems)
 				}
 			}
-			'Disk' {
-				$Results.Disk = @(Get-SystemDisks -MaxItems $MaxItems)
-			}
-			'Memory' {
-				$Results.Memory = get-SystemMemory -MaxItems $MaxItems
-			}
-			'System' {
-                $Results.System = get-SystemSummary
-			}
-			'Drivers' {
-				$Results.Drivers = @(Get-SystemDrivers -MaxItems $MaxItems)
-			}
+		} catch [System.Management.Automation.CommandNotFoundException] {
+			$missing = $_.Exception.CommandName
+			if (!$missing) { $missing = $_.Exception.Message }
+			Write-Warning "Skipping $Item diagnostics. Required command '$missing' is unavailable. Check installed modules and PATH."
+		} catch [System.Management.Automation.ApplicationFailedException] {
+			Write-Warning "Skipping $Item diagnostics. $($_.Exception.Message). Check service availability and permissions."
+		} catch [System.IO.FileNotFoundException] {
+			Write-Warning "Skipping $Item diagnostics. Required file '$($_.Exception.FileName)' is unavailable."
 		}
+	}
+
+	if ($UseOsQuery) {
+		Add-NitrogenOsQueryInventory -Results $Results -Scope $Scope -MaxItems $MaxItems
+	}
+
+	if ($Sanitize) {
+		$map = @{ USER = @{}; COMPUTER = @{}; EMAIL = @{}; IP = @{} }
+		foreach ($name in $Results.System.User, [Environment]::UserName) {
+			if ($name) { $null = Get-NitrogenAlias $map USER $name }
+		}
+		foreach ($name in $Results.System.ComputerName, [Environment]::MachineName) {
+			if ($name) { $null = Get-NitrogenAlias $map COMPUTER $name }
+		}
+		$Results = Protect-NitrogenData $Results $map 5 -Diagnostics
 	}
 
 	$JsonFile = Join-Path $OutputPath "Diagnostics.json"
@@ -170,7 +234,11 @@ function Invoke-AIDiagnostics {
 		Write-Warning "-SaveResponseData requires -SubmitPrompt. No provider response was collected."
 	}
 
-	if ($SubmitPrompt.IsPresent) {
+	if ($SubmitPrompt.IsPresent -and $Results.Count -eq 0) {
+		Write-Warning "No requested scopes were available. Skipping provider submission."
+	} elseif ($SubmitPrompt.IsPresent) {
+		# Native file APIs and PowerShell may have different working directories.
+		$JsonFile = (Resolve-Path -LiteralPath $JsonFile -ErrorAction Stop).ProviderPath
 		$ProviderFromProfile = Get-NitrogenMemberValue -InputObject $ResolvedProfile.Config -Name 'provider'
 		$ProviderFromDefaults = Get-NitrogenMemberValue -InputObject $Defaults -Name 'provider'
 		$ResolvedProvider = if (-not [string]::IsNullOrWhiteSpace($Provider)) { $Provider } elseif (-not [string]::IsNullOrWhiteSpace($ProviderFromProfile)) { $ProviderFromProfile } else { $ProviderFromDefaults }
@@ -179,14 +247,22 @@ function Invoke-AIDiagnostics {
 		}
 		$ProviderConfig = Resolve-NitrogenProviderConfig -ProfileConfig $ResolvedProfile.Config -Provider $ResolvedProvider
 
-		if (![string]::IsNullOrEmpty($CustomPrompt)) {
-			$promptString = $CustomPrompt
+		if (![string]::IsNullOrEmpty($NewPrompt)) {
+			$promptString = $NewPrompt
 		} else {
 			$promptFromConfig = Get-NitrogenPromptText -Config $Config -ProfileConfig $ResolvedProfile.Config
 			$promptString = if ([string]::IsNullOrWhiteSpace($promptFromConfig)) { $script:DefaultPrompt } else { $promptFromConfig }
 		}
+		if (-not [string]::IsNullOrWhiteSpace($AppendPrompt)) {
+			$promptString = "$promptString`n`n$AppendPrompt"
+		}
 		$ResolvedApiKey = if (-not [string]::IsNullOrWhiteSpace($ApiKey)) { $ApiKey } else { Get-NitrogenApiKey -Provider $ResolvedProvider -ProviderConfig $ProviderConfig }
+		if ($Sanitize) { $promptString = Protect-NitrogenText $promptString $map }
 		Write-Verbose "Using prompt: $promptString"
+		$resolvedModel = $Model
+		if ([string]::IsNullOrWhiteSpace($Model)) {
+			$resolvedModel = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
+		}
 		$ProviderResponse = $null
 		switch ($ResolvedProvider) {
 			'OpenAI' {
@@ -199,8 +275,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
 				$filesEndpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'filesEndpoint'
 				if (-not [string]::IsNullOrWhiteSpace($filesEndpoint)) { $requestParams['FilesEndpoint'] = $filesEndpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$ProviderResponse = Invoke-OpenAIRequest @requestParams
 			}
 			'Anthropic' {
@@ -213,8 +288,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
 				$filesEndpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'filesEndpoint'
 				if (-not [string]::IsNullOrWhiteSpace($filesEndpoint)) { $requestParams['FilesEndpoint'] = $filesEndpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$apiVersion = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'apiVersion'
 				if (-not [string]::IsNullOrWhiteSpace($apiVersion)) { $requestParams['ApiVersion'] = $apiVersion }
 				$maxTokens = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'maxTokens'
@@ -231,8 +305,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
 				$deploymentId = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'deploymentId'
 				if (-not [string]::IsNullOrWhiteSpace($deploymentId)) { $requestParams['DeploymentId'] = $deploymentId }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$ProviderResponse = Invoke-AzureOpenAIRequest @requestParams
 			}
 			'Google' {
@@ -245,8 +318,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
 				$filesEndpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'filesEndpoint'
 				if (-not [string]::IsNullOrWhiteSpace($filesEndpoint)) { $requestParams['FilesEndpoint'] = $filesEndpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$ProviderResponse = Invoke-GeminiRequest @requestParams
 			}
 			'Perplexity' {
@@ -257,8 +329,7 @@ function Invoke-AIDiagnostics {
 				}
 				$endpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'endpoint'
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$ProviderResponse = Invoke-PerplexityRequest @requestParams
 			}
 			'Ollama' {
@@ -269,8 +340,7 @@ function Invoke-AIDiagnostics {
 				if (-not [string]::IsNullOrWhiteSpace($ResolvedApiKey)) { $requestParams['ApiKey'] = $ResolvedApiKey }
 				$endpoint = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'endpoint'
 				if (-not [string]::IsNullOrWhiteSpace($endpoint)) { $requestParams['Endpoint'] = $endpoint }
-				$model = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'model'
-				if (-not [string]::IsNullOrWhiteSpace($model)) { $requestParams['Model'] = $model }
+				if (-not [string]::IsNullOrWhiteSpace($resolvedModel)) { $requestParams['Model'] = $resolvedModel }
 				$numCtx = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'numCtx'
 				if ($null -ne $numCtx) { $requestParams['NumCtx'] = [int]$numCtx }
 				$maxTokens = Get-NitrogenMemberValue -InputObject $ProviderConfig -Name 'maxTokens'
@@ -302,6 +372,7 @@ function Invoke-AIDiagnostics {
 		if ($JSonOutput) {
 			$ResponseItems = @(ConvertTo-NitrogenDiagnosisJson -InputItems $ResponseItems)
 		}
+		if ($Sanitize) { $ResponseItems = Protect-NitrogenData $ResponseItems $map 10 }
 		$Results.Diagnosis += [pscustomobject]@{
 			Provider   = $ResolvedProvider
 			Generated  = (Get-Date).ToString('o')
