@@ -6,11 +6,13 @@ switch ("$env:RUNNER_OS-$env:RUNNER_ARCH") {
         $archive = "osquery-${version}_1.linux_x86_64.tar.gz"
         $sha = '31435ee69c43449eba612d0f3df3f2bccfe59805ab9a14fadc550bdc34814f2e'
         $binary = 'opt/osquery/bin/osqueryd'
+        $extract = $binary
     }
     'macOS-ARM64' {
         $archive = "osquery-${version}_1.macos_arm64.tar.gz"
         $sha = '318c722ac8a968e8bbdce2c325542e61a8bb1448dbaa374e4fe2f4048d357b3d'
         $binary = 'opt/osquery/lib/osquery.app/Contents/MacOS/osqueryd'
+        $extract = 'opt/osquery/lib/osquery.app'
     }
     'Windows-X64' {
         $archive = "osquery-$version.windows_x86_64.zip"
@@ -30,7 +32,7 @@ if ($IsWindows) {
     $bin = Join-Path $root "osquery-$version.windows_x86_64/Program Files/osquery"
 } else {
     # The bundled osqueryi symlink points to /opt, outside the staging directory.
-    tar -xzf $file -C $root $binary
+    tar -xzf $file -C $root $extract
     if ($LASTEXITCODE) { throw 'osquery extraction failed.' }
     New-Item -ItemType SymbolicLink -Path "$root/osqueryi" -Target "$root/$binary" -Force | Out-Null
     $bin = $root
