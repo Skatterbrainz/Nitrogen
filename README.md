@@ -8,9 +8,9 @@ PowerShell module for collecting local diagnostics and optionally sending them t
 
 Nitrogen collects targeted system telemetry (event logs, services, processes, disk, memory, and system details), saves the results to JSON, and can submit a prompt to supported AI APIs for troubleshooting guidance.
 
-## Using [v1.6.0](https://github.com/Skatterbrainz/Nitrogen/tree/v1.6.0)
+## Using [v1.7.0](https://github.com/Skatterbrainz/Nitrogen/tree/v1.7.0)
 
-This guide covers the tagged release. The `1.7.0` branch is for development.
+This guide covers the 1.7.0 release.
 
 Run Nitrogen in PowerShell 7.x (`pwsh`). Windows PowerShell 5.1 is no longer supported. The module can load on ARM64, including Apple Silicon.
 
@@ -60,9 +60,9 @@ Invoke-AIDiagnostics -Scope Disk -SubmitPrompt -Provider OpenAI -NewPrompt "Summ
 
 If you supply both, Nitrogen appends the extra instructions to the replacement after a blank line and sends one prompt.
 
-## Preview in 1.7.0 — optional sanitization
+## Optional sanitization
 
-With the development module loaded, inspect a masked report locally before deciding whether to share it.
+Inspect a masked report locally before deciding whether to share it.
 
 ```powershell
 Invoke-AIDiagnostics -Scope Processes,Disk,System -Sanitize -JSonOutput
@@ -109,7 +109,7 @@ Registry requires Windows. On macOS, EventLog, Services, and Drivers are skipped
 
 ### From PowerShell Gallery
 
-These commands install the latest published version. For the exact v1.6.0 source, use the GitHub instructions below.
+These commands install the latest published version. For the exact v1.7.0 source, use the GitHub instructions below.
 
 PowerShell 7 with PSResourceGet
    ```powershell
@@ -122,9 +122,9 @@ Alternatively, with PowerShellGet
 
 ### From GitHub
 
-1. **Clone the v1.6.0 release**
+1. **Clone the v1.7.0 release**
    ```bash
-   git clone --branch v1.6.0 --single-branch https://github.com/Skatterbrainz/Nitrogen.git
+   git clone --branch v1.7.0 --single-branch https://github.com/Skatterbrainz/Nitrogen.git
    cd Nitrogen
    ```
 
@@ -180,7 +180,7 @@ Invoke-AIDiagnostics -Scope Processes,Disk -SubmitPrompt -Provider OpenAI -PassT
 Invoke-AIDiagnostics -Scope Processes,Disk -SubmitPrompt -Provider OpenAI -JSonOutput
 ```
 
-### Output in v1.6.0
+### Output in v1.7.0
 
 `-JSonOutput` works on its own. Without either output switch, the command writes the file and returns no pipeline data. `Processes`, `Disk`, `Services`, `EventLog`, `Drivers` and `Diagnosis.Collection` remain arrays even for zero or one record. Use a positive `-MaxItems` value to limit collection.
 

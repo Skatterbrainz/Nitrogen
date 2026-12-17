@@ -111,7 +111,13 @@ function Invoke-AIDiagnostics {
 		[string]$AppendPrompt,
 		[ArgumentCompleter({
 			param($commandName, $parameterName, $wordToComplete, $commandAst, $fakeBoundParameters)
-			Get-NitrogenModelCompletions -WordToComplete $wordToComplete -FakeBoundParameters $fakeBoundParameters
+			$mod = Get-Module -Name Nitrogen
+			if ($mod) {
+				& $mod {
+					param($w, $f)
+					Get-NitrogenModelCompletions -WordToComplete $w -FakeBoundParameters $f
+				} $wordToComplete $fakeBoundParameters
+			}
 		})]
 		[ValidateNotNullOrEmpty()][string]$Model,
 		[switch]$UseOsQuery
