@@ -36,7 +36,7 @@ Precedence (highest to lowest): command parameters, explicit `-ConfigPath` overl
 
 `-Profile` selects which profile under `profiles` to use.
 
-Nitrogen 1.6.0 requires PowerShell 7.x. For a cross-platform example, run `Invoke-AIDiagnostics -Scope Processes,Disk -JSonOutput`.
+Nitrogen 1.7.0 requires PowerShell 7.x. For a cross-platform example, run `Invoke-AIDiagnostics -Scope Processes,Disk -JSonOutput`.
 
 ## EXAMPLES
 
@@ -233,7 +233,7 @@ Accept wildcard characters: False
 
 ### -Model
 
-In 1.7.0, overrides the provider model for one submission without changing configuration. Use a model ID supported by your provider. The profile model takes precedence over the provider default. OpenAI defaults to `gpt-6.2-sol`.
+In 1.7.0, overrides the provider model for one submission without changing configuration. Use a model ID supported by your provider; `-Model` supports provider-aware tab completion based on `-Provider` (falling back to `config.json` if no API key is set or lookup fails). The profile model takes precedence over the provider default. OpenAI defaults to `gpt-6.2-sol`.
 
 ```powershell
 Invoke-AIDiagnostics -Scope System -SubmitPrompt -Provider OpenAI -Model gpt-6.2-sol -PassThru
