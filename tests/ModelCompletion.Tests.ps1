@@ -23,12 +23,25 @@ Describe 'Invoke-AIDiagnostics -Model tab completion' {
 
     It 'falls back to configured model when provider model lookup fails' {
         InModuleScope Nitrogen {
+            Mock Get-NitrogenEffectiveConfig {
+                @{
+                    profiles = @{
+                        default = @{
+                            providers = @{
+                                OpenAI = @{
+                                    model = 'configured-fallback-model'
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             Mock Get-OpenAIModels { throw 'OpenAI API key is not set.' }
 
             $results = Get-NitrogenModelCompletions -WordToComplete '' -FakeBoundParameters @{ Provider = 'OpenAI' }
             $texts = @($results | ForEach-Object { $_.CompletionText })
 
-            $texts.Count | Should -BeGreaterThan 0
+            $texts | Should -Contain 'configured-fallback-model'
         }
     }
 
