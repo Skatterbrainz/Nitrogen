@@ -328,7 +328,7 @@ Enable local osquery inventory. Set the JSON boolean `useOsQuery` under `default
 
 | Scope | Additional data |
 |---|---|
-| System | CPU brand and core counts, plus missing hardware vendor and model |
+| System | CPU brand and core counts, and can supplement missing hardware vendor and model fields |
 | Memory | Linux available memory and swap totals in bytes |
 | Services | Linux systemd fallback or macOS launchd definitions (configuration only) |
 | Drivers | Linux kernel module fallback or macOS system extensions |

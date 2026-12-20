@@ -73,7 +73,11 @@ function Invoke-OpenAIRequest {
 	$Response = Invoke-RestMethod @requestParams
 
 	if ($statusCode -ne 200) {
-		throw "OpenAI API request failed ($statusCode): $($Response | ConvertTo-Json -Depth 5)"
+		$details = $Response | ConvertTo-Json -Depth 5
+		if ($details -match 'Your credit balance is too low' -or $details -match 'insufficient_quota') {
+			throw "OpenAI API request failed ($statusCode): Your credit balance is too low. Add billing credits or update your plan, then retry."
+		}
+		throw "OpenAI API request failed ($statusCode): $details"
 	}
 
 	$Response.output | Where-Object { $_.type -eq "message" } |
