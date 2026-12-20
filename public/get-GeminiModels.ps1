@@ -33,7 +33,7 @@ function Get-GeminiModels {
 	}
 	$uri = "https://generativelanguage.googleapis.com/v1beta/models?key=$apiKey"
 	try {
-		$response = Invoke-RestMethod -Uri $uri -Method Get
+		$response = Invoke-RestMethod -Uri $uri -Method Get -ErrorAction Stop
 		$result = @()
 		foreach ($model in $response.models) {
 			$result += $([PSCustomObject]@{
@@ -54,6 +54,6 @@ function Get-GeminiModels {
 		return $result
 	}
 	catch {
-		Write-Error "Failed to retrieve models: $($_.Exception.Message)"
+		throw "Failed to retrieve models: $($_.Exception.Message)"
 	}
 }

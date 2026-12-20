@@ -8,13 +8,13 @@ PowerShell module for collecting local diagnostics and optionally sending them t
 
 Nitrogen collects targeted system telemetry (event logs, services, processes, disk, memory, and system details), saves the results to JSON, and can submit a prompt to supported AI APIs for troubleshooting guidance.
 
-## Using [v1.7.0](https://github.com/Skatterbrainz/Nitrogen/tree/v1.7.0)
+## Using [v1.8.0](https://github.com/Skatterbrainz/Nitrogen/tree/v1.8.0)
 
-This guide covers the 1.7.0 release.
+This guide covers the 1.8.0 release.
 
 Run Nitrogen in PowerShell 7.x (`pwsh`). Windows PowerShell 5.1 is no longer supported. The module can load on ARM64, including Apple Silicon.
 
-## Optional osquery inventory in 1.7.0
+## Optional osquery inventory in 1.8.0
 
 Install the osquery executable and ensure `osqueryi` is on PATH. The PowerShell module is optional. Nitrogen uses its query command if it supports both `-Limit` and `-TimeoutSec`. Otherwise it calls the executable directly. No daemon or automatic installation is required.
 
@@ -25,7 +25,7 @@ Invoke-AIDiagnostics -Scope Software,Network,Containers -UseOsQuery -MaxItems 10
 
 `-Scope All` does not implicitly collect software, interfaces or containers. Name these scopes explicitly, for example `-Scope All,Software`. Review results before sharing because software, network and container names can identify your environment. See [collector coverage](docs/Invoke-AIDiagnostics.md#-useosquery).
 
-## Missing dependencies in 1.7.0
+## Missing dependencies in 1.8.0
 
 Nitrogen checks tools as each requested scope runs. If a required command is missing or a native tool exits unsuccessfully, a warning identifies the affected scope. The report omits that scope and collection continues. A partial report can still be submitted. If all scopes are unavailable, Nitrogen writes an empty JSON object and skips provider submission.
 
@@ -39,7 +39,7 @@ Nitrogen checks tools as each requested scope runs. If a required command is mis
 
 Use `-WarningAction Stop` to stop on warnings when a partial report would be unsuitable. Configuration, credential and output errors still surface.
 
-## Model selection in 1.7.0
+## Model selection in 1.8.0
 
 Use `-Model` with any provider to override its profile for one request. Without an override, Nitrogen uses the configured model, then the provider default.
 
@@ -49,7 +49,7 @@ Invoke-AIDiagnostics -Scope Disk -SubmitPrompt -Provider OpenAI -Model gpt-6.2-s
 
 The OpenAI default and new starter configurations use `gpt-6.2-sol`. If an existing profile specifies `gpt-5`, update `profiles.<name>.providers.OpenAI.model` or pass `-Model`. See [OpenAI API retirements](https://developers.openai.com/api/docs/deprecations).
 
-## Prompt options in 1.7.0
+## Prompt options in 1.8.0
 
 Use `-AppendPrompt` to extend the configured profile prompt or the built-in default. Use `-NewPrompt` to replace it for one request. The previous `-CustomPrompt` name remains an alias.
 
@@ -109,7 +109,7 @@ Registry requires Windows. On macOS, EventLog, Services, and Drivers are skipped
 
 ### From PowerShell Gallery
 
-These commands install the latest published version. For the exact v1.7.0 source, use the GitHub instructions below.
+These commands install the latest published version. For the exact v1.8.0 source, use the GitHub instructions below.
 
 PowerShell 7 with PSResourceGet
    ```powershell
@@ -122,9 +122,9 @@ Alternatively, with PowerShellGet
 
 ### From GitHub
 
-1. **Clone the v1.7.0 release**
+1. **Clone the v1.8.0 release**
    ```bash
-   git clone --branch v1.7.0 --single-branch https://github.com/Skatterbrainz/Nitrogen.git
+   git clone --branch v1.8.0 --single-branch https://github.com/Skatterbrainz/Nitrogen.git
    cd Nitrogen
    ```
 
@@ -180,7 +180,7 @@ Invoke-AIDiagnostics -Scope Processes,Disk -SubmitPrompt -Provider OpenAI -PassT
 Invoke-AIDiagnostics -Scope Processes,Disk -SubmitPrompt -Provider OpenAI -JSonOutput
 ```
 
-### Output in v1.7.0
+### Output in v1.8.0
 
 `-JSonOutput` works on its own. Without either output switch, the command writes the file and returns no pipeline data. `Processes`, `Disk`, `Services`, `EventLog`, `Drivers` and `Diagnosis.Collection` remain arrays even for zero or one record. Use a positive `-MaxItems` value to limit collection.
 

@@ -12,7 +12,7 @@
 RootModule = '.\Nitrogen.psm1'
 
 # Version number of this module.
-ModuleVersion = '1.7.0'
+ModuleVersion = '1.8.0'
 
 # Supported PSEditions (Core, Desktop)
 CompatiblePSEditions = @('Core')
@@ -30,7 +30,7 @@ CompanyName = 'Some Martian dressed up in a Roman soldier costume'
 Copyright = '(c) 2026 David Stein. All rights reserved.'
 
 # Description of the functionality provided by this module
-Description = 'Stuff a little AI into diagnosing your local machine with AI assistance'
+Description = 'AI assistance machine diagnostics and troubleshooting'
 
 # Minimum version of the PowerShell engine required by this module
 PowerShellVersion = '7.0'

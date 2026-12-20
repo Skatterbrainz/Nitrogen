@@ -30,7 +30,9 @@ Describe 'Live osquery inventory' -Tag Integration,LiveOsQuery -Skip:($env:NITRO
         } catch {
             throw "System enrichment failed ($($_.Exception.GetType().Name))."
         }
-        ($report.System.LogicalCores -is [long] -and $report.System.LogicalCores -gt 0) | Should -BeTrue
+        $coreCount = 0L
+        ([int64]::TryParse([string]$report.System.LogicalCores, [ref]$coreCount)) | Should -BeTrue
+        $coreCount | Should -BeGreaterThan 0
     }
 
     It 'saves bounded software and network inventory using real collectors' {

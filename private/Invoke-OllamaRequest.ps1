@@ -127,9 +127,14 @@ function Invoke-OllamaRequest {
 				$reader = [System.IO.StreamReader]::new($_.Exception.Response.GetResponseStream())
 				$detail = $reader.ReadToEnd()
 			}
-			catch { }
+			catch {
+				$detail = "Failed to read error response body: $($_.Exception.Message)"
+			}
 		}
-		throw "Ollama API request failed: $($_.Exception.Message)`n$detail"
+		if ([string]::IsNullOrWhiteSpace($detail)) {
+			$detail = 'No additional error details were returned.'
+		}
+		throw "Ollama API request failed: $($_.Exception.Message). Details: $detail"
 	}
 
 	if ($Response.done_reason -eq 'length') {

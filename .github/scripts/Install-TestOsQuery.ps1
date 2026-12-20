@@ -44,4 +44,4 @@ if ($LASTEXITCODE -ne 0 -or !$reported -or $reported -notmatch $expected) {
     throw "Unexpected osqueryi version (exit=$LASTEXITCODE): $reported"
 }
 $bin | Add-Content -LiteralPath $env:GITHUB_PATH
-Write-Host $reported
+Write-Output $reported
